@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/models.dart';
@@ -13,6 +15,7 @@ import 'widget/widget_snapshot_storage.dart';
 
 /// Dịch vụ đồng bộ dữ liệu và tính toán cửa sổ thời gian cho Widget (SPEC-WIDGET-STUDIO-01)
 class WidgetDataSyncService {
+  static const String appGroupId = 'group.vn.edu.hau.tramkien';
   static const String keyWidgetScheduleData = 'widget_schedule_data';
   static const String keyWidgetScheduleDataSingleDay = 'widget_schedule_data_single_day';
   static const String keyWidgetScheduleDataTomorrow = 'widget_schedule_data_tomorrow';
@@ -23,12 +26,27 @@ class WidgetDataSyncService {
   static const MethodChannel _nativeChannel =
       MethodChannel('com.tramkien.hau/widget');
 
-  /// Kích hoạt cập nhật native widget
+  /// Kích hoạt cập nhật native widget (cả HomeWidget chuẩn và native channel)
   static Future<void> triggerNativeWidgetUpdate() async {
+    try {
+      if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
+        if (Platform.isIOS) {
+          // Báo đích danh cho WidgetKit reload các widget tương ứng trong TramKienWidgetBundle
+          await HomeWidget.updateWidget(iOSName: 'TramKienTodayWidget');
+          await HomeWidget.updateWidget(iOSName: 'TramKienThreeDayWidget');
+          await HomeWidget.updateWidget(iOSName: 'TramKienMonthWidget');
+          await HomeWidget.updateWidget(iOSName: 'TramKienWeekWidget');
+          await HomeWidget.updateWidget(iOSName: 'TramKienLockWidget');
+        }
+        await HomeWidget.updateWidget();
+      }
+    } catch (e) {
+      debugPrint('⚠️ HomeWidget.updateWidget: $e');
+    }
     try {
       await _nativeChannel
           .invokeMethod('updateWidget')
-          .timeout(const Duration(milliseconds: 300));
+          .timeout(const Duration(seconds: 2));
     } catch (e) {
       debugPrint('⚠️ triggerNativeWidgetUpdate: $e');
     }
@@ -51,6 +69,16 @@ class WidgetDataSyncService {
       await p.remove(keyWidgetScheduleDataThreeDays);
       await p.remove(keyWidgetScheduleDataSevenDays);
       await p.remove(keyWidgetScheduleDataTomorrow);
+
+      if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
+        try {
+          await HomeWidget.saveWidgetData<String?>(keyWidgetScheduleData, null, appGroupId: appGroupId);
+          await HomeWidget.saveWidgetData<String?>(keyWidgetScheduleDataSingleDay, null, appGroupId: appGroupId);
+          await HomeWidget.saveWidgetData<String?>(keyWidgetScheduleDataThreeDays, null, appGroupId: appGroupId);
+          await HomeWidget.saveWidgetData<String?>(keyWidgetScheduleDataSevenDays, null, appGroupId: appGroupId);
+          await HomeWidget.saveWidgetData<String?>(keyWidgetScheduleDataTomorrow, null, appGroupId: appGroupId);
+        } catch (_) {}
+      }
       bool hadSnapshot = false;
       try {
         final storage = snapshotStorage ?? const WidgetSnapshotStorage();
@@ -191,7 +219,15 @@ class WidgetDataSyncService {
     SharedPreferences? prefs,
   }) async {
     final p = prefs ?? await SharedPreferences.getInstance();
-    await p.setString(keyWidgetThemeConfig, jsonEncode(config.toJson()));
+    final jsonString = jsonEncode(config.toJson());
+    await p.setString(keyWidgetThemeConfig, jsonString);
+    if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
+      try {
+        await HomeWidget.saveWidgetData<String>(keyWidgetThemeConfig, jsonString, appGroupId: appGroupId);
+      } catch (e) {
+        debugPrint('⚠️ HomeWidget.saveWidgetData theme error: $e');
+      }
+    }
   }
 
   /// Nạp cấu hình giao diện Widget (fallback về Frosted Glass)
@@ -218,11 +254,20 @@ class WidgetDataSyncService {
     String? layoutMode,
   }) async {
     final p = prefs ?? await SharedPreferences.getInstance();
-    await p.setString(keyWidgetScheduleData, data.toJsonString());
-    if (layoutMode != null) {
-      await p.setString(getPrefKeyForMode(layoutMode), data.toJsonString());
-    } else {
-      await p.setString(getPrefKeyForMode(data.layoutMode), data.toJsonString());
+    final jsonString = data.toJsonString();
+    await p.setString(keyWidgetScheduleData, jsonString);
+    final targetModeKey = layoutMode != null
+        ? getPrefKeyForMode(layoutMode)
+        : getPrefKeyForMode(data.layoutMode);
+    await p.setString(targetModeKey, jsonString);
+
+    if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
+      try {
+        await HomeWidget.saveWidgetData<String>(keyWidgetScheduleData, jsonString, appGroupId: appGroupId);
+        await HomeWidget.saveWidgetData<String>(targetModeKey, jsonString, appGroupId: appGroupId);
+      } catch (e) {
+        debugPrint('⚠️ HomeWidget.saveWidgetData schedule error: $e');
+      }
     }
   }
 
@@ -346,6 +391,29 @@ class WidgetDataSyncService {
     // Đồng thời vẫn lưu keyWidgetScheduleData để tương thích ngược
     await p.setString(keyWidgetScheduleData, scheduleData.toJsonString());
 
+    // Đồng bộ trực tiếp vào UserDefaults của App Group để iOS WidgetExtension luôn đọc được
+    if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
+      try {
+        await HomeWidget.saveWidgetData<String>(
+            keyWidgetScheduleData, scheduleData.toJsonString(),
+            appGroupId: appGroupId);
+        await HomeWidget.saveWidgetData<String>(
+            keyWidgetScheduleDataSingleDay, singleDayData.toJsonString(),
+            appGroupId: appGroupId);
+        await HomeWidget.saveWidgetData<String>(
+            keyWidgetScheduleDataTomorrow, tomorrowData.toJsonString(),
+            appGroupId: appGroupId);
+        await HomeWidget.saveWidgetData<String>(
+            keyWidgetScheduleDataThreeDays, threeDaysData.toJsonString(),
+            appGroupId: appGroupId);
+        await HomeWidget.saveWidgetData<String>(
+            keyWidgetScheduleDataSevenDays, sevenDaysData.toJsonString(),
+            appGroupId: appGroupId);
+      } catch (e) {
+        debugPrint('⚠️ [WidgetDataSyncService] HomeWidget.saveWidgetData AppGroup: $e');
+      }
+    }
+
     // SPEC-DYNAMIC-SQLITE-WIDGET-SYSTEM-01: Tự động trích xuất bản chụp Snapshot và lưu ra file chia sẻ
     if (schedules.isNotEmpty || exams.isNotEmpty) {
       try {
@@ -356,6 +424,7 @@ class WidgetDataSyncService {
         );
         final storage = snapshotStorage ?? const WidgetSnapshotStorage();
         await storage.saveSnapshot(snapshot);
+        await triggerNativeWidgetUpdate();
       } catch (e) {
         debugPrint('⚠️ [WidgetDataSyncService] Lỗi sinh snapshot trong loadAndSyncFromDb: $e');
       }

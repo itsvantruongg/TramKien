@@ -286,23 +286,39 @@ struct ThreeDays4x2ViewModel {
 }
 
 func readSnapshotFromAppGroup() -> SnapshotPayload? {
-    guard let containerUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.vn.edu.hau.tramkien") else {
-        return nil
-    }
-    let fileUrl = containerUrl.appendingPathComponent("widget_schedule_snapshot.json")
-    guard let data = try? Data(contentsOf: fileUrl) else {
-        return nil
-    }
-    guard let payload = try? JSONDecoder().decode(SnapshotPayload.self, from: data) else {
-        return nil
-    }
-    guard payload.version == 1 else { return nil }
+    let appGroupId = "group.vn.edu.hau.tramkien"
     let maxAgeMs: Int64 = 180 * 24 * 60 * 60 * 1000
     let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
-    if payload.generatedAt > 0 && (nowMs - payload.generatedAt > maxAgeMs) {
-        return nil
+
+    // 1. Ưu tiên đọc trực tiếp chuỗi JSON từ UserDefaults (chuẩn HomeWidget)
+    let sharedDefaults = UserDefaults(suiteName: appGroupId)
+    let candidateKeys = [
+        "widget_schedule_snapshot",
+        "flutter.widget_schedule_snapshot"
+    ]
+    for key in candidateKeys {
+        if let jsonStr = sharedDefaults?.string(forKey: key) ?? UserDefaults.standard.string(forKey: key),
+           let data = jsonStr.data(using: .utf8),
+           let payload = try? JSONDecoder().decode(SnapshotPayload.self, from: data),
+           payload.version == 1 {
+            if payload.generatedAt <= 0 || (nowMs - payload.generatedAt <= maxAgeMs) {
+                return payload
+            }
+        }
     }
-    return payload
+
+    // 2. Fallback đọc file vật lý từ Shared App Group Container
+    if let containerUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupId) {
+        let fileUrl = containerUrl.appendingPathComponent("widget_schedule_snapshot.json")
+        if let data = try? Data(contentsOf: fileUrl),
+           let payload = try? JSONDecoder().decode(SnapshotPayload.self, from: data),
+           payload.version == 1 {
+            if payload.generatedAt <= 0 || (nowMs - payload.generatedAt <= maxAgeMs) {
+                return payload
+            }
+        }
+    }
+    return nil
 }
 
 func truncatePreserveSuffixSwift(_ name: String, maxLength: Int) -> String {
@@ -1854,13 +1870,63 @@ struct ScheduleTimelineProvider: TimelineProvider {
             widgetSubtitle = scheduleData?.widgetSubtitle ?? todayDay?.dateStr ?? ""
         }
 
-        let today2x2Model = evaluateToday2x2(snapshot: readSnapshotFromAppGroup(), at: Date())
-        let monthToday4x2Model = evaluateMonthToday4x2(snapshot: readSnapshotFromAppGroup(), at: Date())
-        let threeDays4x2Model = evaluateThreeDays4x2(snapshot: readSnapshotFromAppGroup(), at: Date())
-        let weekly4x4Model = evaluateWeekly4x4(snapshot: readSnapshotFromAppGroup(), at: Date())
-        let lockScreenRectModel = evaluateLockScreenRectangular(snapshot: readSnapshotFromAppGroup(), at: Date())
-        let lockScreenCircModel = evaluateLockScreenCircular(snapshot: readSnapshotFromAppGroup(), at: Date())
-        let lockScreenInlnModel = evaluateLockScreenInline(snapshot: readSnapshotFromAppGroup(), at: Date())
+        let snapshot = readSnapshotFromAppGroup()
+        let today2x2Model = evaluateToday2x2(snapshot: snapshot, at: Date())
+        let monthToday4x2Model = evaluateMonthToday4x2(snapshot: snapshot, at: Date())
+        let threeDays4x2Model = evaluateThreeDays4x2(snapshot: snapshot, at: Date())
+        let weekly4x4Model = evaluateWeekly4x4(snapshot: snapshot, at: Date())
+
+        var lockScreenRectModel = evaluateLockScreenRectangular(snapshot: snapshot, at: Date())
+        var lockScreenCircModel = evaluateLockScreenCircular(snapshot: snapshot, at: Date())
+        var lockScreenInlnModel = evaluateLockScreenInline(snapshot: snapshot, at: Date())
+
+        // Fallback cho Lock Screen nếu snapshot chưa có nhưng scheduleData có dữ liệu
+        if snapshot == nil && isLoggedIn {
+            if let fc = firstClass {
+                let timeLine = fc.timeSlot.isEmpty ? "Hôm nay" : fc.timeSlot
+                let roomLine = fc.room.isEmpty ? "" : "P.\(fc.room)"
+                let line3Text = roomLine.isEmpty ? nil : roomLine
+
+                lockScreenRectModel = LockScreenRectangularViewModel(
+                    line1: "Lịch học · \(timeLine)",
+                    line2: fc.courseName,
+                    line3: line3Text,
+                    isExam: fc.isExam == true,
+                    endEstimated: false,
+                    deepLinkUrl: "tramkien://schedule"
+                )
+                lockScreenCircModel = LockScreenCircularViewModel(
+                    centerText: fc.timeSlot.isEmpty ? "\(todayClasses.count) môn" : fc.timeSlot,
+                    progress: 0.0,
+                    hasActiveSession: true,
+                    deepLinkUrl: "tramkien://schedule"
+                )
+                let inlineText = fc.room.isEmpty ? "\(timeLine) \(fc.courseName)" : "\(timeLine) \(fc.courseName) · \(fc.room)"
+                lockScreenInlnModel = LockScreenInlineViewModel(
+                    text: inlineText,
+                    deepLinkUrl: "tramkien://schedule"
+                )
+            } else {
+                lockScreenRectModel = LockScreenRectangularViewModel(
+                    line1: "Hôm nay",
+                    line2: "Không có lịch học",
+                    line3: nil,
+                    isExam: false,
+                    endEstimated: false,
+                    deepLinkUrl: "tramkien://schedule"
+                )
+                lockScreenCircModel = LockScreenCircularViewModel(
+                    centerText: "0 môn",
+                    progress: 0.0,
+                    hasActiveSession: false,
+                    deepLinkUrl: "tramkien://schedule"
+                )
+                lockScreenInlnModel = LockScreenInlineViewModel(
+                    text: "Hôm nay không có lịch học",
+                    deepLinkUrl: "tramkien://schedule"
+                )
+            }
+        }
         let effectiveLayout = themeConfig?.layoutMode ?? scheduleData?.layoutMode ?? "three_days"
 
         return ScheduleWidgetEntry(
@@ -2664,11 +2730,11 @@ struct LockScreenRectangularSwiftUIView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(model.line1)
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 11, weight: .bold))
                 .lineLimit(1)
             if !model.line2.isEmpty {
                 Text(model.line2)
-                    .font(.system(size: 11, weight: .regular))
+                    .font(.system(size: 11, weight: .medium))
                     .lineLimit(1)
             }
             if let line3 = model.line3, !line3.isEmpty {
@@ -2680,7 +2746,7 @@ struct LockScreenRectangularSwiftUIView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .widgetAccentable()
-        .privacySensitive()
+        .widgetURL(URL(string: model.deepLinkUrl))
     }
 }
 
@@ -2697,7 +2763,7 @@ struct LockScreenCircularSwiftUIView: View {
         }
         .gaugeStyle(.accessoryCircular)
         .widgetAccentable()
-        .privacySensitive()
+        .widgetURL(URL(string: model.deepLinkUrl))
     }
 }
 
@@ -2706,7 +2772,7 @@ struct LockScreenInlineSwiftUIView: View {
 
     var body: some View {
         Text(model.text)
-            .privacySensitive()
+            .widgetURL(URL(string: model.deepLinkUrl))
     }
 }
 
@@ -2715,22 +2781,39 @@ struct ScheduleWidgetView: View {
     let entry: ScheduleWidgetEntry
 
     var body: some View {
-        contentView
-            .widgetBackgroundAdaptive(isGlass: entry.isGlass, bgColorHex: entry.bgColorHex, bgOpacity: entry.bgOpacity)
+        if isAccessoryFamily {
+            accessoryContentView
+                .containerBackgroundClearIfSupported()
+        } else {
+            homeContentView
+                .widgetBackgroundAdaptive(isGlass: entry.isGlass, bgColorHex: entry.bgColorHex, bgOpacity: entry.bgOpacity)
+        }
+    }
+
+    private var isAccessoryFamily: Bool {
+        if #available(iOSApplicationExtension 16.0, *) {
+            return family == .accessoryRectangular || family == .accessoryCircular || family == .accessoryInline
+        }
+        return false
     }
 
     @ViewBuilder
-    private var contentView: some View {
+    private var accessoryContentView: some View {
         switch family {
         case .accessoryRectangular:
             LockScreenRectangularSwiftUIView(model: entry.lockScreenRectangular)
-
         case .accessoryCircular:
             LockScreenCircularSwiftUIView(model: entry.lockScreenCircular)
-
         case .accessoryInline:
             LockScreenInlineSwiftUIView(model: entry.lockScreenInline)
+        default:
+            EmptyView()
+        }
+    }
 
+    @ViewBuilder
+    private var homeContentView: some View {
+        switch family {
         case .systemSmall:
             // 2x2 Hôm nay View (SPEC-DYNAMIC-SQLITE-WIDGET-SYSTEM-01 Mục 3.1)
             Today2x2SwiftUIView(viewModel: entry.today2x2)
@@ -3071,6 +3154,15 @@ extension View {
             )
         }
     }
+
+    @ViewBuilder
+    func containerBackgroundClearIfSupported() -> some View {
+        if #available(iOSApplicationExtension 17.0, iOS 17.0, *) {
+            self.containerBackground(.clear, for: .widget)
+        } else {
+            self
+        }
+    }
 }
 
 extension WidgetConfiguration {
@@ -3166,7 +3258,6 @@ struct TramKienLockWidget: Widget {
         StaticConfiguration(kind: kind, provider: ScheduleTimelineProvider()) { entry in
             ScheduleWidgetView(entry: entry)
         }
-        .disableContentMarginsIfNeeded()
         .configurationDisplayName("Màn hình khóa")
         .description("Xem nhanh môn học trên màn hình khóa (iOS 16+).")
         .supportedFamilies([

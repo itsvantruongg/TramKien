@@ -23,6 +23,8 @@ import WidgetKit
             if let sharedDefaults = UserDefaults(suiteName: "group.vn.edu.hau.tramkien") {
               let standardDefaults = UserDefaults.standard
               let keys = [
+                "flutter.widget_schedule_snapshot",
+                "widget_schedule_snapshot",
                 "flutter.widget_schedule_data",
                 "flutter.widget_schedule_data_single_day",
                 "flutter.widget_schedule_data_three_days",

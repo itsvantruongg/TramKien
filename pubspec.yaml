@@ -51,6 +51,7 @@ dependencies:
   # Splash Screen
   flutter_native_splash: ^2.4.1
   android_alarm_manager_plus: ^5.1.2
+  home_widget: ^0.10.0
 
 dev_dependencies:
   flutter_test:

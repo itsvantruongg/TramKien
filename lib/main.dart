@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'providers/app_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
+import 'package:home_widget/home_widget.dart';
 import 'screens/notifications_screen.dart';
 import 'services/analytics_service.dart';
 import 'services/app_info_service.dart';
@@ -31,6 +33,14 @@ void notificationTapBackground(NotificationResponse notificationResponse) {
 Future<void> main() async {
   final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
+
+  if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
+    try {
+      await HomeWidget.setAppGroupId(WidgetDataSyncService.appGroupId);
+    } catch (e) {
+      debugPrint('⚠️ HomeWidget.setAppGroupId error: $e');
+    }
+  }
 
   // Safe Analytics & Crashlytics initialization
   await AnalyticsService.initialize();

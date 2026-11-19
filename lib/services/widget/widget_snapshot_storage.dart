@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../models/widget_schedule_snapshot.dart';
 
 /// Quản lý đọc, ghi và xóa file bản chụp JSON lịch học (SPEC-DYNAMIC-SQLITE-WIDGET-SYSTEM-01)
 class WidgetSnapshotStorage {
   static const String snapshotFileName = 'widget_schedule_snapshot.json';
+  static const String keySnapshotData = 'widget_schedule_snapshot';
+  static const String appGroupId = 'group.vn.edu.hau.tramkien';
   static const MethodChannel _widgetChannel =
       MethodChannel('com.tramkien.hau/widget');
 
@@ -35,12 +38,13 @@ class WidgetSnapshotStorage {
       try {
         final appGroupPath = await _widgetChannel
             .invokeMethod<String>('getAppGroupDirectory')
-            .timeout(const Duration(milliseconds: 500));
+            .timeout(const Duration(seconds: 3));
         if (appGroupPath != null && appGroupPath.isNotEmpty) {
           final dir = Directory(appGroupPath);
-          if (await dir.exists()) {
-            return dir;
+          if (!await dir.exists()) {
+            await dir.create(recursive: true);
           }
+          return dir;
         }
       } catch (e) {
         debugPrint('⚠️ [WidgetSnapshotStorage] Cannot get App Group directory: $e');
@@ -102,6 +106,20 @@ class WidgetSnapshotStorage {
     final file = await getSnapshotFile(customPath: customPath);
     final jsonStr = snapshot.toJsonString();
 
+    // Đồng bộ trực tiếp chuỗi JSON snapshot vào UserDefaults(suiteName: appGroupId) thông qua home_widget
+    if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
+      try {
+        await HomeWidget.saveWidgetData<String>(
+          keySnapshotData,
+          jsonStr,
+          appGroupId: appGroupId,
+        );
+        debugPrint('💾 [WidgetSnapshotStorage] Saved snapshot to HomeWidget UserDefaults');
+      } catch (e) {
+        debugPrint('⚠️ [WidgetSnapshotStorage] Failed to save to HomeWidget: $e');
+      }
+    }
+
     // Tạo thư mục cha nếu chưa có
     final parentDir = file.parent;
     if (!await parentDir.exists()) {
@@ -119,19 +137,22 @@ class WidgetSnapshotStorage {
       }
       await tempFile.rename(file.path);
     } catch (e) {
+      // Fallback ghi thẳng nếu rename bị hạn chế bởi hệ điều hành
+      try {
+        await file.writeAsString(jsonStr, flush: true);
+      } catch (_) {}
       if (await tempFile.exists()) {
         try {
           await tempFile.delete();
         } catch (_) {}
       }
-      rethrow;
     }
 
     debugPrint('💾 [WidgetSnapshotStorage] Saved snapshot with ${snapshot.sessions.length} sessions to ${file.path}');
     return file;
   }
 
-  /// Đọc bản chụp lịch từ file JSON
+  /// Đọc bản chụp lịch từ file JSON hoặc HomeWidget UserDefaults
   /// Xử lý đầy đủ các trường hợp:
   /// - File chưa tồn tại -> trả về null
   /// - File hỏng (syntax error, version != 1) -> log warning, trả về null, tuyệt đối không crash
@@ -142,6 +163,27 @@ class WidgetSnapshotStorage {
     bool enforceNotStale = false,
     DateTime? now,
   }) async {
+    // 1. Ưu tiên đọc từ HomeWidget UserDefaults trước
+    if (customPath == null && !kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
+      try {
+        final jsonStr = await HomeWidget.getWidgetData<String>(
+          keySnapshotData,
+          appGroupId: appGroupId,
+        );
+        if (jsonStr != null && jsonStr.trim().isNotEmpty) {
+          final snapshot = WidgetScheduleSnapshot.fromJsonString(jsonStr);
+          if (snapshot.isValid) {
+            if (!enforceNotStale || !snapshot.isStale(maxAge: maxAge, now: now)) {
+              return snapshot;
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint('⚠️ [WidgetSnapshotStorage] Error reading from HomeWidget: $e');
+      }
+    }
+
+    // 2. Fallback đọc từ file vật lý
     try {
       final file = await getSnapshotFile(customPath: customPath);
       if (!await file.exists()) {
@@ -176,22 +218,46 @@ class WidgetSnapshotStorage {
 
   /// Xóa sạch file bản chụp lịch khi người dùng đăng xuất hoặc chuyển đổi tài khoản
   Future<bool> deleteSnapshot({String? customPath}) async {
+    bool deleted = false;
+    try {
+      if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
+        await HomeWidget.saveWidgetData<String?>(
+          keySnapshotData,
+          null,
+          appGroupId: appGroupId,
+        );
+        deleted = true;
+      }
+    } catch (e) {
+      debugPrint('⚠️ [WidgetSnapshotStorage] Error clearing HomeWidget data: $e');
+    }
+
     try {
       final file = await getSnapshotFile(customPath: customPath);
       if (await file.exists()) {
         await file.delete();
         debugPrint('🗑️ [WidgetSnapshotStorage] Deleted snapshot file: ${file.path}');
-        return true;
+        deleted = true;
       }
-      return false;
     } catch (e) {
       debugPrint('⚠️ [WidgetSnapshotStorage] Error deleting snapshot: $e');
-      return false;
     }
+    return deleted;
   }
 
   /// Kiểm tra xem file bản chụp có đang tồn tại hay không
   Future<bool> hasSnapshot({String? customPath}) async {
+    if (customPath == null && !kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
+      try {
+        final jsonStr = await HomeWidget.getWidgetData<String>(
+          keySnapshotData,
+          appGroupId: appGroupId,
+        );
+        if (jsonStr != null && jsonStr.trim().isNotEmpty) {
+          return true;
+        }
+      } catch (_) {}
+    }
     final file = await getSnapshotFile(customPath: customPath);
     return file.exists();
   }
