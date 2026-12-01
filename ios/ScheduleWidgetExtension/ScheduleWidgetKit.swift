@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import AppIntents
 
 // MARK: - SPEC-UI-AUDIT-WIDGET-PARITY-01: iOS WidgetKit Implementation
 // Supports .systemSmall (2x2), .systemMedium (4x2), .systemLarge (4x4 Weekly Grid 8 Ô), and .accessoryRectangular (Lock Screen)
@@ -893,21 +894,12 @@ func evaluateThreeDays4x2(snapshot: SnapshotPayload?, at date: Date) -> ThreeDay
         let exams = remainingSessions.filter { $0.kind == "exam" }
         let classes = remainingSessions.filter { $0.kind != "exam" }
 
-        var chosen: [SnapshotSessionPayload] = []
-        if exams.count >= 4 {
-            chosen = Array(exams.prefix(4))
-        } else if exams.count == 3 {
-            chosen = Array(exams.prefix(3)) + Array(classes.prefix(1))
-            chosen.sort { $0.startMs < $1.startMs }
-        } else if exams.count == 2 {
-            chosen = Array(exams.prefix(2)) + Array(classes.prefix(2))
-            chosen.sort { $0.startMs < $1.startMs }
-        } else if exams.count == 1 {
-            chosen = [exams[0]] + Array(classes.prefix(3))
-            chosen.sort { $0.startMs < $1.startMs }
-        } else {
-            chosen = Array(classes.prefix(4))
-        }
+        // Tối đa 3 thẻ/cột để vừa chiều cao widget 4x2 (4 thẻ làm tràn, mất dòng tiêu đề ngày);
+        // ưu tiên ca thi, phần còn lại hiện qua nhãn "+N".
+        let maxCards = 3
+        let chosenExams = Array(exams.prefix(maxCards))
+        let chosen = (chosenExams + Array(classes.prefix(maxCards - chosenExams.count)))
+            .sorted { $0.startMs < $1.startMs }
 
         let hiddenCount = remainingSessions.count - chosen.count
         let badgeText = hiddenCount > 0 ? "+\(hiddenCount)" : nil
@@ -1062,6 +1054,10 @@ struct Weekly4x4ViewModel {
     let footerText: String?
     let weekendFooterText: String?
     let totalSessions: Int
+    /// Phân trang (iOS không cho widget cuộn): trang đang hiện, tổng số trang, trang mặc định (có tiết sắp tới)
+    var pageIndex: Int = 0
+    var pageCount: Int = 1
+    var defaultPageIndex: Int = 0
 
     var isAdaptive: Bool {
         return true
@@ -1085,7 +1081,7 @@ struct Weekly4x4ViewModel {
     }
 }
 
-func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: Int = 0) -> Weekly4x4ViewModel {
+func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: Int = 0, pageOffset: Int = 0) -> Weekly4x4ViewModel {
     var vnCalendar = Calendar(identifier: .gregorian)
     if let vnTz = TimeZone(identifier: "Asia/Ho_Chi_Minh") {
         vnCalendar.timeZone = vnTz
@@ -1194,55 +1190,12 @@ func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: In
         ))
     }
 
-    // Xử lý tràn chỗ & AC-11
-    let maxVisibleRows = 8
-    var activeExams: [SnapshotSessionPayload] = []
-    var otherSessions: [SnapshotSessionPayload] = []
-
-    for dayList in sessionsByDay {
-        for s in dayList {
-            let isExam = (s.kind == "exam")
-            let isPast = (s.endMs <= nowMs)
-            if isExam && !isPast {
-                activeExams.append(s)
-            } else {
-                otherSessions.append(s)
-            }
-        }
-    }
-
-    var chosenIds = Set<Int>()
-    var chosenCount = 0
-
-    if totalSessions <= maxVisibleRows {
-        for s in activeExams + otherSessions {
-            chosenIds.insert(s.id)
-        }
-        chosenCount = totalSessions
-    } else {
-        for s in activeExams {
-            chosenIds.insert(s.id)
-            chosenCount += 1
-        }
-        for s in otherSessions {
-            if chosenCount >= maxVisibleRows { break }
-            if !chosenIds.contains(s.id) {
-                chosenIds.insert(s.id)
-                chosenCount += 1
-            }
-        }
-    }
-
-    let hiddenCount = totalSessions - chosenIds.count
-    let footerText = hiddenCount > 0 ? "+\(hiddenCount) môn nữa" : nil
-
-    let isWeekendTrailingEmpty = sessionsByDay[6].isEmpty
-    let isSatEmpty = sessionsByDay[5].isEmpty
-    let isNoScroll = (hiddenCount == 0) && isWeekendTrailingEmpty
-
-    let weekendFooterText: String? = nil
-
-    var items: [WeeklyScheduleListItemPayload] = []
+    // Danh sách đầy đủ cả tuần (tiêu đề ngày, tiết, các ngày trống gộp lại), rồi chia trang
+    // theo chiều cao widget lớn. Trước đây chỉ lấy 8 tiết đầu theo thứ tự ngày nên tiết đã qua
+    // đầu tuần chiếm chỗ, hôm nay bị ẩn, và nội dung tràn làm mất dải ngày phía trên.
+    var allItems: [WeeklyScheduleListItemPayload] = []
+    var itemDays: [Int] = []
+    var dayHeaders: [Int: WeeklyDayGroupPayload] = [:]
     var emptyStart = -1
 
     func flushEmpty(_ currentIdx: Int) {
@@ -1252,84 +1205,127 @@ func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: In
             let startWk = weekdayLabels[startIdx]
             let endWk = weekdayLabels[endIdx]
             let title = (startIdx == endIdx) ? "\(startWk): Không có lịch" : "\(startWk) \u{2013} \(endWk): Không có lịch"
-            items.append(.emptyDays(WeeklyMergedEmptyPayload(id: "\(startIdx)_\(endIdx)", displayTitle: title)))
+            allItems.append(.emptyDays(WeeklyMergedEmptyPayload(id: "\(startIdx)_\(endIdx)", displayTitle: title)))
+            itemDays.append(endIdx)
             emptyStart = -1
         }
     }
 
     for i in 0..<7 {
         let daySessions = sessionsByDay[i]
-        let visibleInDay = daySessions.filter { chosenIds.contains($0.id) }
-
         if daySessions.isEmpty {
             if emptyStart == -1 {
                 emptyStart = i
             }
-        } else {
-            flushEmpty(i)
+            continue
+        }
+        flushEmpty(i)
 
-            let d = vnCalendar.date(byAdding: .day, value: i, to: targetMonday) ?? targetMonday
-            let comp = vnCalendar.dateComponents([.year, .month, .day], from: d)
-            let isToday = (comp.year == todayComponents.year && comp.month == todayComponents.month && comp.day == todayComponents.day)
-            let dTimeMs = Int64(d.timeIntervalSince1970 * 1000)
-            let isPastDay = dTimeMs < startOfTodayMs
-            let wkStr = weekdayLabels[i]
-            let dateStr = dayMonthFormatter.string(from: d)
-            let dateIso = isoFormatter.string(from: d)
+        let d = vnCalendar.date(byAdding: .day, value: i, to: targetMonday) ?? targetMonday
+        let comp = vnCalendar.dateComponents([.year, .month, .day], from: d)
+        let isToday = (comp.year == todayComponents.year && comp.month == todayComponents.month && comp.day == todayComponents.day)
+        let dTimeMs = Int64(d.timeIntervalSince1970 * 1000)
+        let isPastDay = dTimeMs < startOfTodayMs
+        let wkStr = weekdayLabels[i]
+        let dateStr = dayMonthFormatter.string(from: d)
+        let dateIso = isoFormatter.string(from: d)
+        let headerTitle = isToday ? "Hôm nay \u{00B7} \(wkStr) \(dateStr)" : "\(wkStr) \(dateStr)"
 
-            let headerTitle = isToday ? "Hôm nay \u{00B7} \(wkStr) \(dateStr)" : "\(wkStr) \(dateStr)"
+        let rowPayloads = daySessions.map { s -> WeeklySessionRowPayload in
+            let isExam = (s.kind == "exam")
+            let sDate = Date(timeIntervalSince1970: Double(s.startMs) / 1000.0)
+            let rawTitle = s.subject.trimmingCharacters(in: .whitespacesAndNewlines)
+            return WeeklySessionRowPayload(
+                id: s.id,
+                timeStr: timeFormatter.string(from: sDate),
+                displayTitle: isExam ? "Thi \(rawTitle)" : rawTitle,
+                roomStr: simplifyRoomSwift(s.room),
+                isExam: isExam,
+                isPast: s.endMs <= nowMs,
+                isToday: isToday,
+                colorIndex: s.color,
+                deepLink: "tramkien://schedule?date=\(dateIso)&sessionId=\(s.id)"
+            )
+        }
 
-            if !visibleInDay.isEmpty {
-                let rowPayloads = visibleInDay.map { s -> WeeklySessionRowPayload in
-                    let isExam = (s.kind == "exam")
-                    let isPast = (s.endMs <= nowMs)
-                    let sDate = Date(timeIntervalSince1970: Double(s.startMs) / 1000.0)
-                    let timeStr = timeFormatter.string(from: sDate)
-                    let roomStr = simplifyRoomSwift(s.room)
-                    let rawTitle = s.subject.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let displayTitle = isExam ? "Thi \(rawTitle)" : rawTitle
-                    let deepLink = "tramkien://schedule?date=\(dateIso)&sessionId=\(s.id)"
-
-                    return WeeklySessionRowPayload(
-                        id: s.id,
-                        timeStr: timeStr,
-                        displayTitle: displayTitle,
-                        roomStr: roomStr,
-                        isExam: isExam,
-                        isPast: isPast,
-                        isToday: isToday,
-                        colorIndex: s.color,
-                        deepLink: deepLink
-                    )
-                }
-
-                let groupPayload = WeeklyDayGroupPayload(
-                    id: dateIso,
-                    headerTitle: headerTitle,
-                    isToday: isToday,
-                    isPastDay: isPastDay,
-                    sessions: rowPayloads
-                )
-
-                items.append(.header(groupPayload))
-                for row in rowPayloads {
-                    items.append(.session(row))
-                }
-            }
+        let groupPayload = WeeklyDayGroupPayload(
+            id: dateIso,
+            headerTitle: headerTitle,
+            isToday: isToday,
+            isPastDay: isPastDay,
+            sessions: rowPayloads
+        )
+        dayHeaders[i] = groupPayload
+        allItems.append(.header(groupPayload))
+        itemDays.append(i)
+        for row in rowPayloads {
+            allItems.append(.session(row))
+            itemDays.append(i)
         }
     }
-
     flushEmpty(7)
+
+    // Chiều cao (pt) từng dòng theo Weekly4x4SwiftUIView (adaptive): tiêu đề 15 + 8 đệm + 4 giãn,
+    // tiết/ngày trống 28 + 4 giãn. Ngân sách = phần còn lại của widget lớn (~354pt) sau đệm,
+    // tiêu đề tuần, dải 7 ngày và hàng nút ◀ ▶.
+    func itemCost(_ item: WeeklyScheduleListItemPayload) -> Int {
+        if case .header = item { return 27 }
+        return 32
+    }
+    let pageBudget = 236
+
+    var pages: [[WeeklyScheduleListItemPayload]] = []
+    var pageFirstItemIndex: [Int] = []
+    var current: [WeeklyScheduleListItemPayload] = []
+    var used = 0
+    for (idx, item) in allItems.enumerated() {
+        let cost = itemCost(item)
+        if !current.isEmpty && used + cost > pageBudget {
+            pages.append(current)
+            current = []
+            used = 0
+        }
+        if current.isEmpty {
+            pageFirstItemIndex.append(idx)
+            // Sang trang giữa chừng một ngày: lặp lại tiêu đề ngày đó
+            if case .session = item, let header = dayHeaders[itemDays[idx]] {
+                current.append(.header(header))
+                used += itemCost(.header(header))
+            }
+        }
+        current.append(item)
+        used += cost
+    }
+    if !current.isEmpty {
+        pages.append(current)
+    }
+    if pages.isEmpty {
+        pages = [[]]
+        pageFirstItemIndex = [0]
+    }
+
+    // Trang mặc định: trang chứa tiết chưa kết thúc đầu tiên (cả tuần đã qua thì trang cuối)
+    var defaultPage = pages.count - 1
+    if let firstUpcoming = allItems.firstIndex(where: {
+        if case .session(let s) = $0 { return !s.isPast }
+        return false
+    }) {
+        defaultPage = (pageFirstItemIndex.lastIndex(where: { $0 <= firstUpcoming }) ?? 0)
+    }
+    let pageIndex = min(max(defaultPage + pageOffset, 0), pages.count - 1)
 
     return Weekly4x4ViewModel(
         hasSnapshot: true,
         authMessage: nil,
         title: weekTitle,
         daysStrip: strip,
-        items: items,
-        footerText: footerText,
-        weekendFooterText: weekendFooterText,
-        totalSessions: totalSessions
+        items: pages[pageIndex],
+        footerText: nil,
+        weekendFooterText: nil,
+        totalSessions: totalSessions,
+        pageIndex: pageIndex,
+        pageCount: pages.count,
+        defaultPageIndex: defaultPage
     )
 }
 
@@ -1708,24 +1704,112 @@ struct ScheduleWidgetEntry: TimelineEntry {
 
 // MARK: - Timeline Provider Reading UserDefaults(suiteName: "group.vn.edu.hau.tramkien")
 
+/// Loại widget trong bundle: mỗi widget chỉ tính đúng view model nó hiển thị.
+enum WidgetVariant {
+    case today, month, threeDays, week, lock, legacy
+}
+
 struct ScheduleTimelineProvider: TimelineProvider {
     typealias Entry = ScheduleWidgetEntry
 
+    var variant: WidgetVariant = .legacy
+
     func placeholder(in context: Context) -> ScheduleWidgetEntry {
-        ScheduleTimelineProvider.mockEntry()
+        ScheduleTimelineProvider.buildEntry(
+            snapshot: ScheduleTimelineProvider.sampleSnapshot(), at: Date(),
+            variant: variant, family: context.family, weeklyPageOffset: 0
+        )
     }
 
     func getSnapshot(in context: Context, completion: @escaping (ScheduleWidgetEntry) -> Void) {
-        if context.isPreview {
-            completion(ScheduleTimelineProvider.mockEntry())
+        let now = Date()
+        if let snapshot = readSnapshotFromAppGroup() {
+            // Đã có lịch thật (cả khi xem trước trong danh sách widget)
+            completion(ScheduleTimelineProvider.buildEntry(
+                snapshot: snapshot, at: now, variant: variant, family: context.family,
+                weeklyPageOffset: WeeklyPageState.offset(at: now)
+            ))
+        } else if context.isPreview {
+            // Chưa đăng nhập: xem trước bằng lịch mẫu thay vì "Đăng nhập để xem lịch"
+            completion(placeholder(in: context))
         } else {
-            let entry = ScheduleTimelineProvider.loadData(for: context.family)
-            if entry.isLoggedIn || readSnapshotFromAppGroup() != nil {
-                completion(entry)
-            } else {
-                completion(ScheduleTimelineProvider.mockEntry())
-            }
+            completion(ScheduleTimelineProvider.loadData(for: context.family))
         }
+    }
+
+    /// Tạo entry từ snapshot, chỉ tính view model mà widget (variant/family) này dùng.
+    static func buildEntry(snapshot: SnapshotPayload, at d: Date, variant: WidgetVariant,
+                           family: WidgetFamily, weeklyPageOffset: Int) -> ScheduleWidgetEntry {
+        let needsToday = family == .systemSmall
+        let needsMonth = family == .systemMedium && (variant == .month || variant == .legacy)
+        let needsThreeDays = family == .systemMedium && variant != .month
+        let needsWeek = family == .systemLarge
+
+        let t2x2 = needsToday ? evaluateToday2x2(snapshot: snapshot, at: d) : Today2x2ViewModel.placeholder()
+        let m4x2 = needsMonth ? evaluateMonthToday4x2(snapshot: snapshot, at: d) : MonthToday4x2ViewModel.placeholder()
+        let t3d = needsThreeDays ? evaluateThreeDays4x2(snapshot: snapshot, at: d) : ThreeDays4x2ViewModel.placeholder()
+        let w4x4 = needsWeek ? evaluateWeekly4x4(snapshot: snapshot, at: d, pageOffset: weeklyPageOffset) : Weekly4x4ViewModel.placeholder()
+        let lRect = family == .accessoryRectangular ? evaluateLockScreenRectangular(snapshot: snapshot, at: d) : LockScreenRectangularViewModel.placeholder()
+        let lCirc = family == .accessoryCircular ? evaluateLockScreenCircular(snapshot: snapshot, at: d) : LockScreenCircularViewModel.placeholder()
+        let lInln = family == .accessoryInline ? evaluateLockScreenInline(snapshot: snapshot, at: d) : LockScreenInlineViewModel.placeholder()
+
+        return ScheduleWidgetEntry(
+            date: d,
+            title: "LỊCH HÔM NAY",
+            subtitle: "",
+            dayLabel: "HÔM NAY",
+            weekdayStr: "",
+            dateStr: "",
+            courseName: t2x2.subjectName,
+            classCode: "",
+            timeSlot: "",
+            room: "",
+            showTeacher: false,
+            showClassCode: false,
+            isGlass: false,
+            bgColorHex: "#FFFFFF",
+            bgOpacity: 1.0,
+            accentColorHex: "#185FA5",
+            primaryColorHex: "#1F1F1E",
+            secondaryColorHex: "#5F5E5A",
+            days: [],
+            todayClasses: [],
+            isLoggedIn: true,
+            today2x2: t2x2,
+            monthToday4x2: m4x2,
+            threeDays4x2: t3d,
+            weekly4x4: w4x4,
+            lockScreenRectangular: lRect,
+            lockScreenCircular: lCirc,
+            lockScreenInline: lInln,
+            layoutMode: variant == .month ? "month_today" : "three_days"
+        )
+    }
+
+    /// Lịch mẫu cho bản xem trước khi chưa có dữ liệu thật.
+    static func sampleSnapshot(now: Date = Date()) -> SnapshotPayload {
+        var cal = Calendar(identifier: .gregorian)
+        if let tz = TimeZone(identifier: "Asia/Ho_Chi_Minh") { cal.timeZone = tz }
+        let today = cal.startOfDay(for: now)
+        func ms(_ date: Date) -> Int64 { Int64(date.timeIntervalSince1970 * 1000) }
+        func at(_ day: Int, _ hour: Int, _ minute: Int) -> Int64 {
+            ms(cal.date(byAdding: DateComponents(day: day, hour: hour, minute: minute), to: today) ?? today)
+        }
+        func session(_ id: Int, _ kind: String, _ subject: String, _ short: String,
+                     _ start: Int64, _ minutes: Int64, _ room: String, _ color: Int) -> SnapshotSessionPayload {
+            SnapshotSessionPayload(id: id, kind: kind, subject: subject, short: short, startMs: start,
+                                   endMs: start + minutes * 60_000, room: room, teacher: nil, seat: nil,
+                                   color: color, endEstimated: false)
+        }
+        let nowMs = ms(now)
+        let sessions = [
+            session(1, "class", "Lập trình thiết bị di động", "LTTBDĐ", nowMs - 30 * 60_000, 145, "H.302", 0),
+            session(2, "class", "Cơ sở dữ liệu", "CSDL", nowMs + 150 * 60_000, 145, "M.403", 1),
+            session(3, "class", "Trí tuệ nhân tạo", "AI", at(1, 6, 55), 145, "M.907", 2),
+            session(4, "exam", "Hệ điều hành", "HĐH", at(1, 9, 30), 90, "G.301", 0),
+            session(5, "class", "Mạng máy tính", "MMT", at(2, 12, 5), 145, "I.303", 3),
+        ]
+        return SnapshotPayload(version: 1, generatedAt: nowMs, tz: "Asia/Ho_Chi_Minh", sessions: sessions)
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<ScheduleWidgetEntry>) -> Void) {
@@ -1780,49 +1864,18 @@ struct ScheduleTimelineProvider: TimelineProvider {
             let reloadDate = calendar.startOfDay(for: dayAfterThird)
             candidateDates.append(reloadDate)
 
-            let sortedDates = Array(Set(candidateDates)).sorted()
-            var entries: [ScheduleWidgetEntry] = []
+            // Trang lịch tuần do người dùng bấm ◀ ▶ hết hạn sau ttl: thêm mốc để widget tự về trang mặc định
+            let pageExpiry = WeeklyPageState.read().setAt.addingTimeInterval(WeeklyPageState.ttl)
+            if context.family == .systemLarge && pageExpiry > now {
+                candidateDates.append(pageExpiry)
+            }
 
-            for d in sortedDates {
-                let t2x2 = evaluateToday2x2(snapshot: snapshot, at: d)
-                let m4x2 = evaluateMonthToday4x2(snapshot: snapshot, at: d)
-                let t3d = evaluateThreeDays4x2(snapshot: snapshot, at: d)
-                let w4x4 = evaluateWeekly4x4(snapshot: snapshot, at: d)
-                let lRect = evaluateLockScreenRectangular(snapshot: snapshot, at: d)
-                let lCirc = evaluateLockScreenCircular(snapshot: snapshot, at: d)
-                let lInln = evaluateLockScreenInline(snapshot: snapshot, at: d)
-                let entry = ScheduleWidgetEntry(
-                    date: d,
-                    title: "LỊCH HÔM NAY",
-                    subtitle: "",
-                    dayLabel: "HÔM NAY",
-                    weekdayStr: "",
-                    dateStr: "",
-                    courseName: t2x2.subjectName,
-                    classCode: "",
-                    timeSlot: "",
-                    room: "",
-                    showTeacher: false,
-                    showClassCode: false,
-                    isGlass: false,
-                    bgColorHex: "#FFFFFF",
-                    bgOpacity: 1.0,
-                    accentColorHex: "#185FA5",
-                    primaryColorHex: "#1F1F1E",
-                    secondaryColorHex: "#5F5E5A",
-                    days: [],
-                    todayClasses: [],
-                    isLoggedIn: true,
-                    today2x2: t2x2,
-                    monthToday4x2: m4x2,
-                    threeDays4x2: t3d,
-                    weekly4x4: w4x4,
-                    lockScreenRectangular: lRect,
-                    lockScreenCircular: lCirc,
-                    lockScreenInline: lInln,
-                    layoutMode: "three_days"
+            let sortedDates = Array(Set(candidateDates)).sorted()
+            let entries = sortedDates.map { d in
+                ScheduleTimelineProvider.buildEntry(
+                    snapshot: snapshot, at: d, variant: variant, family: context.family,
+                    weeklyPageOffset: WeeklyPageState.offset(at: d)
                 )
-                entries.append(entry)
             }
 
             completion(Timeline(entries: entries, policy: .after(reloadDate)))
@@ -1980,40 +2033,6 @@ struct ScheduleTimelineProvider: TimelineProvider {
             lockScreenCircular: lockScreenCircModel,
             lockScreenInline: lockScreenInlnModel,
             layoutMode: effectiveLayout
-        )
-    }
-
-    static func mockEntry() -> ScheduleWidgetEntry {
-        ScheduleWidgetEntry(
-            date: Date(),
-            title: "LỊCH HỌC",
-            subtitle: "Hôm nay",
-            dayLabel: "HÔM NAY",
-            weekdayStr: "T2",
-            dateStr: "20/10",
-            courseName: "Lập trình thiết bị di động",
-            classCode: "TH4327_23CN 2",
-            timeSlot: "",
-            room: "P.H302",
-            showTeacher: false,
-            showClassCode: false,
-            isGlass: true,
-            bgColorHex: "#1C1C1E",
-            bgOpacity: 0.85,
-            accentColorHex: "#1D64F2",
-            primaryColorHex: "#FFFFFF",
-            secondaryColorHex: "#98989D",
-            days: [],
-            todayClasses: [],
-            isLoggedIn: true,
-            today2x2: Today2x2ViewModel.placeholder(),
-            monthToday4x2: MonthToday4x2ViewModel.placeholder(),
-            threeDays4x2: ThreeDays4x2ViewModel.placeholder(),
-            weekly4x4: Weekly4x4ViewModel.placeholder(),
-            lockScreenRectangular: LockScreenRectangularViewModel.placeholder(),
-            lockScreenCircular: LockScreenCircularViewModel.placeholder(),
-            lockScreenInline: LockScreenInlineViewModel.placeholder(),
-            layoutMode: "three_days"
         )
     }
 }
@@ -2498,7 +2517,7 @@ struct ThreeDays4x2SwiftUIView: View {
                                                 Text(card.shortName)
                                                     .font(.system(size: 11, weight: .regular))
                                                     .foregroundColor(textColor)
-                                                    .lineLimit(2)
+                                                    .lineLimit(col.visibleCards.count > 2 ? 1 : 2)
                                             }
                                             .frame(maxWidth: .infinity, alignment: .leading)
                                             .padding(.horizontal, 6)
@@ -2512,7 +2531,7 @@ struct ThreeDays4x2SwiftUIView: View {
                                         }
                                     }
                                     Spacer(minLength: 0)
-                                    if let footer = col.footerText {
+                                    if let footer = col.footerText, col.visibleCards.count <= 2 {
                                         Text(footer)
                                             .font(.system(size: 9.5, weight: .medium))
                                             .foregroundColor(textDimmed)
@@ -2719,15 +2738,9 @@ struct Weekly4x4SwiftUIView: View {
                     }
                 }
 
-                if let footer = viewModel.footerText {
+                if viewModel.pageCount > 1 {
                     Spacer(minLength: 0)
-                    HStack {
-                        Spacer()
-                        Text(footer)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(textSecondary)
-                        Spacer()
-                    }
+                    WeeklyPagerRow(pageIndex: viewModel.pageIndex, pageCount: viewModel.pageCount, color: textSecondary)
                 }
             }
         }
@@ -2740,6 +2753,89 @@ struct Weekly4x4SwiftUIView: View {
                 .stroke(borderColor, lineWidth: 0.5)
         )
         .widgetURL(URL(string: "tramkien://schedule"))
+    }
+}
+
+// MARK: - Weekly 4x4 phân trang: nút ◀ ▶ (iOS 17+, widget không cuộn được)
+
+/// Lệch trang so với trang mặc định, lưu trong App Group; hết hạn sau ttl để widget tự về trang có tiết sắp tới.
+enum WeeklyPageState {
+    static let offsetKey = "widget_weekly_page_offset"
+    static let setAtKey = "widget_weekly_page_offset_at"
+    static let ttl: TimeInterval = 30 * 60
+
+    static func read() -> (offset: Int, setAt: Date) {
+        let defaults = UserDefaults(suiteName: TramKienAppGroup.id)
+        return (defaults?.integer(forKey: offsetKey) ?? 0,
+                Date(timeIntervalSince1970: defaults?.double(forKey: setAtKey) ?? 0))
+    }
+
+    static func offset(at date: Date) -> Int {
+        let state = read()
+        return date.timeIntervalSince(state.setAt) < ttl ? state.offset : 0
+    }
+
+    static func save(offset: Int, at date: Date) {
+        let defaults = UserDefaults(suiteName: TramKienAppGroup.id)
+        defaults?.set(offset, forKey: offsetKey)
+        defaults?.set(date.timeIntervalSince1970, forKey: setAtKey)
+    }
+}
+
+@available(iOS 17.0, *)
+struct WeeklyPageIntent: AppIntent {
+    static let title: LocalizedStringResource = "Chuyển trang lịch tuần"
+
+    @Parameter(title: "Bước")
+    var delta: Int
+
+    init() {}
+
+    init(delta: Int) {
+        self.delta = delta
+    }
+
+    func perform() async throws -> some IntentResult {
+        let now = Date()
+        let requested = WeeklyPageState.offset(at: now) + delta
+        // evaluateWeekly4x4 kẹp trang trong [0, pageCount-1]; lưu lại lệch đã kẹp
+        let model = evaluateWeekly4x4(snapshot: readSnapshotFromAppGroup(), at: now, pageOffset: requested)
+        WeeklyPageState.save(offset: model.pageIndex - model.defaultPageIndex, at: now)
+        return .result()
+    }
+}
+
+struct WeeklyPagerRow: View {
+    let pageIndex: Int
+    let pageCount: Int
+    let color: Color
+
+    var body: some View {
+        HStack {
+            pagerButton(delta: -1, systemName: "chevron.left", enabled: pageIndex > 0)
+            Spacer()
+            Text("\(pageIndex + 1)/\(pageCount)")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundColor(color)
+            Spacer()
+            pagerButton(delta: 1, systemName: "chevron.right", enabled: pageIndex < pageCount - 1)
+        }
+        .frame(height: 22)
+    }
+
+    @ViewBuilder
+    private func pagerButton(delta: Int, systemName: String, enabled: Bool) -> some View {
+        let icon = Image(systemName: systemName)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundColor(color.opacity(enabled ? 1.0 : 0.3))
+            .frame(width: 44, height: 22)
+        if #available(iOSApplicationExtension 17.0, iOS 17.0, *) {
+            Button(intent: WeeklyPageIntent(delta: delta)) { icon }
+                .buttonStyle(.plain)
+                .disabled(!enabled)
+        } else {
+            icon
+        }
     }
 }
 
@@ -2800,6 +2896,8 @@ struct LockScreenInlineSwiftUIView: View {
 struct ScheduleWidgetView: View {
     @Environment(\.widgetFamily) var family
     let entry: ScheduleWidgetEntry
+    /// Kiểu 4x2 cố định theo loại widget ("month_today" / "three_days"); nil = theo cài đặt trong app.
+    var mediumLayout: String? = nil
 
     var body: some View {
         if isAccessoryFamily {
@@ -2840,7 +2938,7 @@ struct ScheduleWidgetView: View {
             Today2x2SwiftUIView(viewModel: entry.today2x2)
 
         case .systemMedium:
-            if entry.layoutMode == "month_today" {
+            if (mediumLayout ?? entry.layoutMode) == "month_today" {
                 MonthToday4x2SwiftUIView(viewModel: entry.monthToday4x2)
             } else {
                 ThreeDays4x2SwiftUIView(viewModel: entry.threeDays4x2)
@@ -3224,7 +3322,7 @@ struct ScheduleWidget: Widget {
 struct TramKienTodayWidget: Widget {
     let kind: String = "TramKienTodayWidget"
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: ScheduleTimelineProvider()) { entry in
+        StaticConfiguration(kind: kind, provider: ScheduleTimelineProvider(variant: .today)) { entry in
             ScheduleWidgetView(entry: entry)
         }
         .disableContentMarginsIfNeeded()
@@ -3237,8 +3335,8 @@ struct TramKienTodayWidget: Widget {
 struct TramKienMonthWidget: Widget {
     let kind: String = "TramKienMonthWidget"
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: ScheduleTimelineProvider()) { entry in
-            ScheduleWidgetView(entry: entry)
+        StaticConfiguration(kind: kind, provider: ScheduleTimelineProvider(variant: .month)) { entry in
+            ScheduleWidgetView(entry: entry, mediumLayout: "month_today")
         }
         .disableContentMarginsIfNeeded()
         .configurationDisplayName("Tháng + Hôm nay (4x2)")
@@ -3250,8 +3348,8 @@ struct TramKienMonthWidget: Widget {
 struct TramKienThreeDayWidget: Widget {
     let kind: String = "TramKienThreeDayWidget"
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: ScheduleTimelineProvider()) { entry in
-            ScheduleWidgetView(entry: entry)
+        StaticConfiguration(kind: kind, provider: ScheduleTimelineProvider(variant: .threeDays)) { entry in
+            ScheduleWidgetView(entry: entry, mediumLayout: "three_days")
         }
         .disableContentMarginsIfNeeded()
         .configurationDisplayName("3 Ngày (4x2)")
@@ -3263,7 +3361,7 @@ struct TramKienThreeDayWidget: Widget {
 struct TramKienWeekWidget: Widget {
     let kind: String = "TramKienWeekWidget"
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: ScheduleTimelineProvider()) { entry in
+        StaticConfiguration(kind: kind, provider: ScheduleTimelineProvider(variant: .week)) { entry in
             ScheduleWidgetView(entry: entry)
         }
         .disableContentMarginsIfNeeded()
@@ -3276,7 +3374,7 @@ struct TramKienWeekWidget: Widget {
 struct TramKienLockWidget: Widget {
     let kind: String = "TramKienLockWidget"
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: ScheduleTimelineProvider()) { entry in
+        StaticConfiguration(kind: kind, provider: ScheduleTimelineProvider(variant: .lock)) { entry in
             ScheduleWidgetView(entry: entry)
         }
         .configurationDisplayName("Màn hình khóa")
