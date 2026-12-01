@@ -1081,6 +1081,19 @@ struct Weekly4x4ViewModel {
     }
 }
 
+/// DateFormatter tạo một lần (tạo mới mỗi lần tính ở từng mốc timeline rất tốn).
+enum WeeklyFormatters {
+    private static func make(_ format: String) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.dateFormat = format
+        formatter.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")
+        return formatter
+    }
+    static let dayMonth = make("dd/MM")
+    static let time = make("HH:mm")
+    static let iso = make("yyyy-MM-dd")
+}
+
 func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: Int = 0, pageOffset: Int = 0) -> Weekly4x4ViewModel {
     var vnCalendar = Calendar(identifier: .gregorian)
     if let vnTz = TimeZone(identifier: "Asia/Ho_Chi_Minh") {
@@ -1090,23 +1103,9 @@ func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: In
     let weekdayLabels = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
     let nowMs = Int64(date.timeIntervalSince1970 * 1000)
 
-    let dayMonthFormatter = DateFormatter()
-    dayMonthFormatter.dateFormat = "dd/MM"
-    if let vnTz = TimeZone(identifier: "Asia/Ho_Chi_Minh") {
-        dayMonthFormatter.timeZone = vnTz
-    }
-
-    let timeFormatter = DateFormatter()
-    timeFormatter.dateFormat = "HH:mm"
-    if let vnTz = TimeZone(identifier: "Asia/Ho_Chi_Minh") {
-        timeFormatter.timeZone = vnTz
-    }
-
-    let isoFormatter = DateFormatter()
-    isoFormatter.dateFormat = "yyyy-MM-dd"
-    if let vnTz = TimeZone(identifier: "Asia/Ho_Chi_Minh") {
-        isoFormatter.timeZone = vnTz
-    }
+    let dayMonthFormatter = WeeklyFormatters.dayMonth
+    let timeFormatter = WeeklyFormatters.time
+    let isoFormatter = WeeklyFormatters.iso
 
     let todayComponents = vnCalendar.dateComponents([.year, .month, .day, .weekday], from: date)
     let currentWeekday = todayComponents.weekday ?? 2
@@ -1149,20 +1148,14 @@ func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: In
         )
     }
 
+    // Chia tiết theo ngày bằng phép so sánh mili-giây: múi giờ VN không có giờ mùa hè nên mỗi ngày
+    // đúng 86.400.000 ms tính từ 0h thứ Hai. Trước đây mỗi tiết của cả học kỳ phải tính lịch tới 7 lần
+    // ở mọi mốc timeline, làm thêm widget và chuyển trang chậm.
     var sessionsByDay: [[SnapshotSessionPayload]] = Array(repeating: [], count: 7)
-    for s in snapshot.sessions {
-        let sDate = Date(timeIntervalSince1970: Double(s.startMs) / 1000.0)
-        let sComp = vnCalendar.dateComponents([.year, .month, .day], from: sDate)
-
-        for i in 0..<7 {
-            if let d = vnCalendar.date(byAdding: .day, value: i, to: targetMonday) {
-                let dComp = vnCalendar.dateComponents([.year, .month, .day], from: d)
-                if sComp.year == dComp.year && sComp.month == dComp.month && sComp.day == dComp.day {
-                    sessionsByDay[i].append(s)
-                    break
-                }
-            }
-        }
+    let weekStartMs = Int64(targetMonday.timeIntervalSince1970 * 1000)
+    let dayMs: Int64 = 86_400_000
+    for s in snapshot.sessions where s.startMs >= weekStartMs && s.startMs < weekStartMs + 7 * dayMs {
+        sessionsByDay[Int((s.startMs - weekStartMs) / dayMs)].append(s)
     }
 
     for i in 0..<7 {
@@ -1304,13 +1297,25 @@ func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: In
         pageFirstItemIndex = [0]
     }
 
-    // Trang mặc định: trang chứa tiết chưa kết thúc đầu tiên (cả tuần đã qua thì trang cuối)
-    var defaultPage = pages.count - 1
-    if let firstUpcoming = allItems.firstIndex(where: {
-        if case .session(let s) = $0 { return !s.isPast }
+    // Trang mặc định chứa "hôm nay": ưu tiên tiết hôm nay chưa kết thúc, rồi tới tiêu đề hôm nay
+    // (đã học xong vẫn ở trang hôm nay), rồi dòng ngày trống/ngày gần nhất từ hôm nay trở đi.
+    // Tuần khác tuần hiện tại: trang có tiết chưa kết thúc đầu tiên, không có thì trang cuối.
+    func pageOf(_ itemIndex: Int) -> Int {
+        pageFirstItemIndex.lastIndex(where: { $0 <= itemIndex }) ?? 0
+    }
+    func isUpcomingSession(_ item: WeeklyScheduleListItemPayload) -> Bool {
+        if case .session(let s) = item { return !s.isPast }
         return false
-    }) {
-        defaultPage = (pageFirstItemIndex.lastIndex(where: { $0 <= firstUpcoming }) ?? 0)
+    }
+    var defaultPage = pages.count - 1
+    if weekOffset == 0, !allItems.isEmpty {
+        let todayIdx = daysFromMonday
+        if let i = allItems.indices.first(where: { itemDays[$0] == todayIdx && isUpcomingSession(allItems[$0]) })
+            ?? allItems.indices.first(where: { itemDays[$0] >= todayIdx }) {
+            defaultPage = pageOf(i)
+        }
+    } else if let i = allItems.firstIndex(where: isUpcomingSession) {
+        defaultPage = pageOf(i)
     }
     let pageIndex = min(max(defaultPage + pageOffset, 0), pages.count - 1)
 
@@ -1844,8 +1849,9 @@ struct ScheduleTimelineProvider: TimelineProvider {
                     candidateDates.append(startOfDay)
                 }
 
+                let dayStartMs = Int64(startOfDay.timeIntervalSince1970 * 1000)
                 let daySessions = snapshot.sessions.filter {
-                    calendar.isDate(Date(timeIntervalSince1970: Double($0.startMs) / 1000.0), inSameDayAs: targetDay)
+                    $0.startMs >= dayStartMs && $0.startMs < dayStartMs + 86_400_000
                 }
 
                 for s in daySessions {
