@@ -98,7 +98,7 @@
                     <FrameLayout
                         android:id="@+id/col_1_card_1"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:paddingBottom="4dp"
+                        android:layout_height="wrap_content"
                         android:visibility="gone">
 
                         <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
@@ -122,6 +122,7 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:paddingBottom="4dp"
                             android:orientation="horizontal">
 
                             <ImageView
@@ -168,7 +169,7 @@
                     <FrameLayout
                         android:id="@+id/col_1_card_2"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:paddingBottom="4dp"
+                        android:layout_height="wrap_content"
                         android:visibility="gone">
 
                         <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
@@ -192,6 +193,7 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:paddingBottom="4dp"
                             android:orientation="horizontal">
 
                             <ImageView
@@ -392,7 +394,7 @@
                     <FrameLayout
                         android:id="@+id/col_2_card_1"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:paddingBottom="4dp"
+                        android:layout_height="wrap_content"
                         android:visibility="gone">
 
                         <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
@@ -416,6 +418,7 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:paddingBottom="4dp"
                             android:orientation="horizontal">
 
                             <ImageView
@@ -462,7 +465,7 @@
                     <FrameLayout
                         android:id="@+id/col_2_card_2"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:paddingBottom="4dp"
+                        android:layout_height="wrap_content"
                         android:visibility="gone">
 
                         <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
@@ -486,6 +489,7 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:paddingBottom="4dp"
                             android:orientation="horizontal">
 
                             <ImageView
@@ -686,7 +690,7 @@
                     <FrameLayout
                         android:id="@+id/col_3_card_1"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:paddingBottom="4dp"
+                        android:layout_height="wrap_content"
                         android:visibility="gone">
 
                         <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
@@ -710,6 +714,7 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:paddingBottom="4dp"
                             android:orientation="horizontal">
 
                             <ImageView
@@ -756,7 +761,7 @@
                     <FrameLayout
                         android:id="@+id/col_3_card_2"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:paddingBottom="4dp"
+                        android:layout_height="wrap_content"
                         android:visibility="gone">
 
                         <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
@@ -780,6 +785,7 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:paddingBottom="4dp"
                             android:orientation="horizontal">
 
                             <ImageView

@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Điểm dòng thời gian: vòng rỗng (tô màu môn bằng setColorFilter) -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="oval">
-    <stroke
-        android:width="2dp"
-        android:color="#FFFFFFFF" />
-    <size
-        android:width="8dp"
-        android:height="8dp" />
-</shape>
+<!-- Điểm dòng thời gian: vòng rỗng (tô màu môn bằng setColorFilter).
+     Dùng vector vì shape chỉ có stroke sẽ bị tô kín khi gắn color filter. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="8dp"
+    android:height="8dp"
+    android:viewportWidth="8"
+    android:viewportHeight="8">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4,1 A3,3 0 1,1 3.999,1 Z"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF" />
+</vector>
