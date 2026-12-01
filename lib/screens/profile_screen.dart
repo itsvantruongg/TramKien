@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
@@ -124,6 +125,15 @@ class ProfileScreen extends StatelessWidget {
                                   iconColor: AppTheme.error,
                                   textColor: AppTheme.error,
                                 ),
+                                // [TEST-APPGROUP] Chẩn đoán widget iOS sau khi ký Sideloadly — gỡ sau khi test xong
+                                if (!kIsWeb && Platform.isIOS)
+                                  _Item(
+                                    Icons.bug_report_outlined,
+                                    '[TEST] Kiểm tra App Group widget',
+                                    () => _showAppGroupDebug(context),
+                                    iconColor: Colors.orange,
+                                    textColor: Colors.orange,
+                                  ),
                                 // ── DEBUG ONLY (hidden in release) ──────
                                 if (kDebugMode) ...[
                                   const Divider(
@@ -172,6 +182,32 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
         ]));
+  }
+
+  // [TEST-APPGROUP] gỡ sau khi test xong
+  Future<void> _showAppGroupDebug(BuildContext ctx) async {
+    String info;
+    try {
+      info = await const MethodChannel('com.tramkien.hau/widget')
+              .invokeMethod<String>('getAppGroupDebugInfo') ??
+          '(null)';
+    } catch (e) {
+      info = 'Lỗi: $e';
+    }
+    if (!ctx.mounted) return;
+    showDialog(
+        context: ctx,
+        builder: (_) => AlertDialog(
+              title: const Text('App Group widget'),
+              content: SingleChildScrollView(
+                  child: SelectableText(info,
+                      style: const TextStyle(fontSize: 12))),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Đóng')),
+              ],
+            ));
   }
 
   void _confirmLogout(BuildContext ctx, AppProvider p) {
