@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Điểm dòng thời gian: vòng rỗng (tô màu môn bằng setColorFilter) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <stroke
+        android:width="2dp"
+        android:color="#FFFFFFFF" />
+    <size
+        android:width="8dp"
+        android:height="8dp" />
+</shape>

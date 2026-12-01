@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SPEC-DYNAMIC-SQLITE-WIDGET-SYSTEM-01: BƯỚC 4 - WIDGET 3 NGÀY (4x2) -->
+<!-- WIDGET 3 NGÀY (4x2): dòng thời gian, đồng bộ giao diện iOS. File được sinh bằng script, sửa theo cấu trúc lặp. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -27,13 +27,11 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Khung 3 cột bằng nhau, khoảng cách 8dp -->
     <LinearLayout
         android:id="@+id/content_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal">
-
         <!-- CỘT 1: HÔM NAY -->
         <LinearLayout
             android:id="@+id/col_1_container"
@@ -42,7 +40,7 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <!-- Tiêu đề Cột 1: "Hôm nay dd" bên trái, "+N" bên phải -->
+            <!-- Tiêu đề cột bên trái, số môn bên phải (hôm nay không có số) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -65,225 +63,278 @@
                     android:id="@+id/col_1_badge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
+                    android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:textColor="@color/widget_text_secondary"
-                    android:textSize="11sp"
+                    android:textSize="9.5sp"
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Khung thân Cột 1 -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_marginTop="6dp">
+                android:layout_marginTop="5dp"
+                android:layout_weight="1">
 
-                <!-- Nhãn cột trống / thông báo hoàn thành -->
                 <TextView
                     android:id="@+id/col_1_empty"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:gravity="center"
                     android:fontFamily="sans-serif"
-                    android:text="Trống"
+                    android:gravity="center"
+                    android:text="Không có lịch"
                     android:textColor="@color/widget_text_secondary"
-                    android:textSize="11sp"
-                    android:maxLines="4"
-                    android:lineSpacingExtra="2dp"
+                    android:textSize="10.5sp"
                     android:visibility="gone" />
 
-                <!-- Danh sách tối đa 2 thẻ môn -->
+                <!-- Dòng thời gian: tối đa 3 môn -->
                 <LinearLayout
                     android:id="@+id/col_1_cards"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:orientation="vertical">
-
-                    <!-- Thẻ 1 -->
-                    <LinearLayout
+                    <!-- Dòng 1 -->
+                    <FrameLayout
                         android:id="@+id/col_1_card_1"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
+                        android:layout_height="wrap_content" android:paddingBottom="4dp"
                         android:visibility="gone">
 
-                        <TextView
-                            android:id="@+id/col_1_card_1_time_room"
+                        <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
+                        <ImageView
+                            android:id="@+id/col_1_card_1_line_top"
+                            android:layout_width="1.5dp"
+                            android:layout_height="7dp"
+                            android:layout_marginLeft="3.25dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <ImageView
+                            android:id="@+id/col_1_card_1_line_bottom"
+                            android:layout_width="1.5dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginLeft="3.25dp"
+                            android:layout_marginTop="7dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_text_secondary" />
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/col_1_card_1_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif"
-                            android:includeFontPadding="false"
-                            android:maxLines="2"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_card_title" />
-                    </LinearLayout>
+                            <ImageView
+                                android:id="@+id/col_1_card_1_marker"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_marginTop="3dp"
+                                android:background="@drawable/widget_tl_fill"
+                                android:src="@drawable/widget_tl_ring" />
 
-                    <!-- Thẻ 2 -->
-                    <LinearLayout
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="6dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/col_1_card_1_time_room"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:id="@+id/col_1_card_1_title"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="2"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </FrameLayout>
+                    <!-- Dòng 2 -->
+                    <FrameLayout
                         android:id="@+id/col_1_card_2"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:orientation="vertical"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
+                        android:layout_height="wrap_content" android:paddingBottom="4dp"
                         android:visibility="gone">
 
-                        <TextView
-                            android:id="@+id/col_1_card_2_time_room"
+                        <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
+                        <ImageView
+                            android:id="@+id/col_1_card_2_line_top"
+                            android:layout_width="1.5dp"
+                            android:layout_height="7dp"
+                            android:layout_marginLeft="3.25dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <ImageView
+                            android:id="@+id/col_1_card_2_line_bottom"
+                            android:layout_width="1.5dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginLeft="3.25dp"
+                            android:layout_marginTop="7dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_text_secondary" />
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/col_1_card_2_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif"
-                            android:includeFontPadding="false"
-                            android:maxLines="2"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_card_title" />
-                    </LinearLayout>
+                            <ImageView
+                                android:id="@+id/col_1_card_2_marker"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_marginTop="3dp"
+                                android:background="@drawable/widget_tl_fill"
+                                android:src="@drawable/widget_tl_ring" />
 
-                    <!-- Thẻ 3 -->
-                    <LinearLayout
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="6dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/col_1_card_2_time_room"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:id="@+id/col_1_card_2_title"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="2"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </FrameLayout>
+                    <!-- Dòng 3 -->
+                    <FrameLayout
                         android:id="@+id/col_1_card_3"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:orientation="vertical"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
                         android:visibility="gone">
 
-                        <TextView
-                            android:id="@+id/col_1_card_3_time_room"
+                        <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
+                        <ImageView
+                            android:id="@+id/col_1_card_3_line_top"
+                            android:layout_width="1.5dp"
+                            android:layout_height="7dp"
+                            android:layout_marginLeft="3.25dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <ImageView
+                            android:id="@+id/col_1_card_3_line_bottom"
+                            android:layout_width="1.5dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginLeft="3.25dp"
+                            android:layout_marginTop="7dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_text_secondary" />
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/col_1_card_3_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif"
-                            android:includeFontPadding="false"
-                            android:maxLines="2"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_card_title" />
-                    </LinearLayout>
+                            <ImageView
+                                android:id="@+id/col_1_card_3_marker"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_marginTop="3dp"
+                                android:background="@drawable/widget_tl_fill"
+                                android:src="@drawable/widget_tl_ring" />
 
-                    <!-- Thẻ 4 -->
-                    <LinearLayout
-                        android:id="@+id/col_1_card_4"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:orientation="vertical"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
-                        android:visibility="gone">
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="6dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/col_1_card_4_time_room"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_text_secondary" />
+                                <TextView
+                                    android:id="@+id/col_1_card_3_time_room"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
 
-                        <TextView
-                            android:id="@+id/col_1_card_4_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif"
-                            android:includeFontPadding="false"
-                            android:maxLines="2"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_card_title" />
-                    </LinearLayout>
+                                <TextView
+                                    android:id="@+id/col_1_card_3_title"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="2"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </FrameLayout>
 
-                    <!-- Spacer đẩy footer xuống sát đáy cột (Pinned Bottom) -->
                     <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="1" />
 
-                    <!-- Footer cột Hôm nay: môn ẩn / ca cuối / đã hoàn thành -->
+                    <!-- "+2 môn · đến 19h15" hoặc "✓ Đã xong 6 môn" -->
                     <TextView
                         android:id="@+id/col_1_footer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
                         android:fontFamily="sans-serif-medium"
                         android:includeFontPadding="false"
-                        android:lineSpacingExtra="1dp"
-                        android:maxLines="2"
+                        android:maxLines="1"
                         android:textColor="@color/widget_text_secondary"
                         android:textSize="9.5sp"
                         android:visibility="gone" />
                 </LinearLayout>
             </FrameLayout>
         </LinearLayout>
-
-        <!-- Khoảng cách 8dp giữa Cột 1 và Cột 2 -->
-        <FrameLayout
-            android:layout_width="8dp"
-            android:layout_height="match_parent" />
-
         <!-- CỘT 2: NGÀY MAI -->
         <LinearLayout
             android:id="@+id/col_2_container"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:layout_marginLeft="8dp"
             android:orientation="vertical">
 
-            <!-- Tiêu đề Cột 2: "Thứ · dd" bên trái, "+N" bên phải -->
+            <!-- Tiêu đề cột bên trái, số môn bên phải (hôm nay không có số) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -306,221 +357,278 @@
                     android:id="@+id/col_2_badge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
+                    android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:textColor="@color/widget_text_secondary"
-                    android:textSize="11sp"
+                    android:textSize="9.5sp"
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Khung thân Cột 2 -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_marginTop="6dp">
+                android:layout_marginTop="5dp"
+                android:layout_weight="1">
 
                 <TextView
                     android:id="@+id/col_2_empty"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:gravity="center"
                     android:fontFamily="sans-serif"
-                    android:text="Trống"
+                    android:gravity="center"
+                    android:text="Không có lịch"
                     android:textColor="@color/widget_text_secondary"
-                    android:textSize="11sp"
-                    android:maxLines="4"
-                    android:lineSpacingExtra="2dp"
+                    android:textSize="10.5sp"
                     android:visibility="gone" />
 
+                <!-- Dòng thời gian: tối đa 3 môn -->
                 <LinearLayout
                     android:id="@+id/col_2_cards"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:orientation="vertical">
-
-                    <LinearLayout
+                    <!-- Dòng 1 -->
+                    <FrameLayout
                         android:id="@+id/col_2_card_1"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
+                        android:layout_height="wrap_content" android:paddingBottom="4dp"
                         android:visibility="gone">
 
-                        <TextView
-                            android:id="@+id/col_2_card_1_time_room"
+                        <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
+                        <ImageView
+                            android:id="@+id/col_2_card_1_line_top"
+                            android:layout_width="1.5dp"
+                            android:layout_height="7dp"
+                            android:layout_marginLeft="3.25dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <ImageView
+                            android:id="@+id/col_2_card_1_line_bottom"
+                            android:layout_width="1.5dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginLeft="3.25dp"
+                            android:layout_marginTop="7dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_text_secondary" />
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/col_2_card_1_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif"
-                            android:includeFontPadding="false"
-                            android:maxLines="2"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_card_title" />
-                    </LinearLayout>
+                            <ImageView
+                                android:id="@+id/col_2_card_1_marker"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_marginTop="3dp"
+                                android:background="@drawable/widget_tl_fill"
+                                android:src="@drawable/widget_tl_ring" />
 
-                    <LinearLayout
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="6dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/col_2_card_1_time_room"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:id="@+id/col_2_card_1_title"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="2"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </FrameLayout>
+                    <!-- Dòng 2 -->
+                    <FrameLayout
                         android:id="@+id/col_2_card_2"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:orientation="vertical"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
+                        android:layout_height="wrap_content" android:paddingBottom="4dp"
                         android:visibility="gone">
 
-                        <TextView
-                            android:id="@+id/col_2_card_2_time_room"
+                        <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
+                        <ImageView
+                            android:id="@+id/col_2_card_2_line_top"
+                            android:layout_width="1.5dp"
+                            android:layout_height="7dp"
+                            android:layout_marginLeft="3.25dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <ImageView
+                            android:id="@+id/col_2_card_2_line_bottom"
+                            android:layout_width="1.5dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginLeft="3.25dp"
+                            android:layout_marginTop="7dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_text_secondary" />
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/col_2_card_2_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif"
-                            android:includeFontPadding="false"
-                            android:maxLines="2"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_card_title" />
-                    </LinearLayout>
+                            <ImageView
+                                android:id="@+id/col_2_card_2_marker"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_marginTop="3dp"
+                                android:background="@drawable/widget_tl_fill"
+                                android:src="@drawable/widget_tl_ring" />
 
-                    <!-- Thẻ 3 -->
-                    <LinearLayout
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="6dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/col_2_card_2_time_room"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:id="@+id/col_2_card_2_title"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="2"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </FrameLayout>
+                    <!-- Dòng 3 -->
+                    <FrameLayout
                         android:id="@+id/col_2_card_3"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:orientation="vertical"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
                         android:visibility="gone">
 
-                        <TextView
-                            android:id="@+id/col_2_card_3_time_room"
+                        <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
+                        <ImageView
+                            android:id="@+id/col_2_card_3_line_top"
+                            android:layout_width="1.5dp"
+                            android:layout_height="7dp"
+                            android:layout_marginLeft="3.25dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <ImageView
+                            android:id="@+id/col_2_card_3_line_bottom"
+                            android:layout_width="1.5dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginLeft="3.25dp"
+                            android:layout_marginTop="7dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_text_secondary" />
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/col_2_card_3_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif"
-                            android:includeFontPadding="false"
-                            android:maxLines="2"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_card_title" />
-                    </LinearLayout>
+                            <ImageView
+                                android:id="@+id/col_2_card_3_marker"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_marginTop="3dp"
+                                android:background="@drawable/widget_tl_fill"
+                                android:src="@drawable/widget_tl_ring" />
 
-                    <!-- Thẻ 4 -->
-                    <LinearLayout
-                        android:id="@+id/col_2_card_4"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:orientation="vertical"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
-                        android:visibility="gone">
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="6dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/col_2_card_4_time_room"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_text_secondary" />
+                                <TextView
+                                    android:id="@+id/col_2_card_3_time_room"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
 
-                        <TextView
-                            android:id="@+id/col_2_card_4_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif"
-                            android:includeFontPadding="false"
-                            android:maxLines="2"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_card_title" />
-                    </LinearLayout>
+                                <TextView
+                                    android:id="@+id/col_2_card_3_title"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="2"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </FrameLayout>
 
-                    <!-- Spacer đẩy footer xuống sát đáy cột (Pinned Bottom) -->
                     <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="1" />
 
-                    <!-- Footer cột 2 -->
+                    <!-- "+2 môn · đến 19h15" hoặc "✓ Đã xong 6 môn" -->
                     <TextView
                         android:id="@+id/col_2_footer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
                         android:fontFamily="sans-serif-medium"
                         android:includeFontPadding="false"
-                        android:lineSpacingExtra="1dp"
-                        android:maxLines="2"
+                        android:maxLines="1"
                         android:textColor="@color/widget_text_secondary"
                         android:textSize="9.5sp"
                         android:visibility="gone" />
                 </LinearLayout>
             </FrameLayout>
         </LinearLayout>
-
-        <!-- Khoảng cách 8dp giữa Cột 2 và Cột 3 -->
-        <FrameLayout
-            android:layout_width="8dp"
-            android:layout_height="match_parent" />
-
         <!-- CỘT 3: NGÀY KIA -->
         <LinearLayout
             android:id="@+id/col_3_container"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
+            android:layout_marginLeft="8dp"
             android:orientation="vertical">
 
-            <!-- Tiêu đề Cột 3: "Thứ · dd" bên trái, "+N" bên phải -->
+            <!-- Tiêu đề cột bên trái, số môn bên phải (hôm nay không có số) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -543,200 +651,262 @@
                     android:id="@+id/col_3_badge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
+                    android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
+                    android:maxLines="1"
                     android:textColor="@color/widget_text_secondary"
-                    android:textSize="11sp"
+                    android:textSize="9.5sp"
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Khung thân Cột 3 -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1"
-                android:layout_marginTop="6dp">
+                android:layout_marginTop="5dp"
+                android:layout_weight="1">
 
                 <TextView
                     android:id="@+id/col_3_empty"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:gravity="center"
                     android:fontFamily="sans-serif"
-                    android:text="Trống"
+                    android:gravity="center"
+                    android:text="Không có lịch"
                     android:textColor="@color/widget_text_secondary"
-                    android:textSize="11sp"
-                    android:maxLines="4"
-                    android:lineSpacingExtra="2dp"
+                    android:textSize="10.5sp"
                     android:visibility="gone" />
 
+                <!-- Dòng thời gian: tối đa 3 môn -->
                 <LinearLayout
                     android:id="@+id/col_3_cards"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:orientation="vertical">
-
-                    <LinearLayout
+                    <!-- Dòng 1 -->
+                    <FrameLayout
                         android:id="@+id/col_3_card_1"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
+                        android:layout_height="wrap_content" android:paddingBottom="4dp"
                         android:visibility="gone">
 
-                        <TextView
-                            android:id="@+id/col_3_card_1_time_room"
+                        <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
+                        <ImageView
+                            android:id="@+id/col_3_card_1_line_top"
+                            android:layout_width="1.5dp"
+                            android:layout_height="7dp"
+                            android:layout_marginLeft="3.25dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <ImageView
+                            android:id="@+id/col_3_card_1_line_bottom"
+                            android:layout_width="1.5dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginLeft="3.25dp"
+                            android:layout_marginTop="7dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_text_secondary" />
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/col_3_card_1_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif"
-                            android:includeFontPadding="false"
-                            android:maxLines="2"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_card_title" />
-                    </LinearLayout>
+                            <ImageView
+                                android:id="@+id/col_3_card_1_marker"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_marginTop="3dp"
+                                android:background="@drawable/widget_tl_fill"
+                                android:src="@drawable/widget_tl_ring" />
 
-                    <LinearLayout
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="6dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/col_3_card_1_time_room"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:id="@+id/col_3_card_1_title"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="2"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </FrameLayout>
+                    <!-- Dòng 2 -->
+                    <FrameLayout
                         android:id="@+id/col_3_card_2"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:orientation="vertical"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
+                        android:layout_height="wrap_content" android:paddingBottom="4dp"
                         android:visibility="gone">
 
-                        <TextView
-                            android:id="@+id/col_3_card_2_time_room"
+                        <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
+                        <ImageView
+                            android:id="@+id/col_3_card_2_line_top"
+                            android:layout_width="1.5dp"
+                            android:layout_height="7dp"
+                            android:layout_marginLeft="3.25dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <ImageView
+                            android:id="@+id/col_3_card_2_line_bottom"
+                            android:layout_width="1.5dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginLeft="3.25dp"
+                            android:layout_marginTop="7dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_text_secondary" />
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/col_3_card_2_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif"
-                            android:includeFontPadding="false"
-                            android:maxLines="2"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_card_title" />
-                    </LinearLayout>
+                            <ImageView
+                                android:id="@+id/col_3_card_2_marker"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_marginTop="3dp"
+                                android:background="@drawable/widget_tl_fill"
+                                android:src="@drawable/widget_tl_ring" />
 
-                    <!-- Thẻ 3 -->
-                    <LinearLayout
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="6dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/col_3_card_2_time_room"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:id="@+id/col_3_card_2_title"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="2"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </FrameLayout>
+                    <!-- Dòng 3 -->
+                    <FrameLayout
                         android:id="@+id/col_3_card_3"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:orientation="vertical"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
                         android:visibility="gone">
 
-                        <TextView
-                            android:id="@+id/col_3_card_3_time_room"
+                        <!-- Đường nối dọc: phần trên (tới điểm) và phần dưới (từ điểm xuống) -->
+                        <ImageView
+                            android:id="@+id/col_3_card_3_line_top"
+                            android:layout_width="1.5dp"
+                            android:layout_height="7dp"
+                            android:layout_marginLeft="3.25dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <ImageView
+                            android:id="@+id/col_3_card_3_line_bottom"
+                            android:layout_width="1.5dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginLeft="3.25dp"
+                            android:layout_marginTop="7dp"
+                            android:background="@color/widget_border"
+                            android:scaleType="fitXY" />
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_text_secondary" />
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/col_3_card_3_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif"
-                            android:includeFontPadding="false"
-                            android:maxLines="2"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_card_title" />
-                    </LinearLayout>
+                            <ImageView
+                                android:id="@+id/col_3_card_3_marker"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:layout_marginTop="3dp"
+                                android:background="@drawable/widget_tl_fill"
+                                android:src="@drawable/widget_tl_ring" />
 
-                    <!-- Thẻ 4 -->
-                    <LinearLayout
-                        android:id="@+id/col_3_card_4"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:orientation="vertical"
-                        android:paddingLeft="6dp"
-                        android:paddingRight="6dp"
-                        android:paddingTop="3dp"
-                        android:paddingBottom="3dp"
-                        android:visibility="gone">
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="6dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/col_3_card_4_time_room"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif-medium"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_text_secondary" />
+                                <TextView
+                                    android:id="@+id/col_3_card_3_time_room"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="1"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
 
-                        <TextView
-                            android:id="@+id/col_3_card_4_title"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:fontFamily="sans-serif"
-                            android:includeFontPadding="false"
-                            android:maxLines="2"
-                            android:textSize="10.5sp"
-                            android:textColor="@color/widget_card_title" />
-                    </LinearLayout>
+                                <TextView
+                                    android:id="@+id/col_3_card_3_title"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
+                                    android:ellipsize="end"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:includeFontPadding="false"
+                                    android:maxLines="2"
+                                    android:textColor="@color/widget_text_primary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </FrameLayout>
 
-                    <!-- Spacer đẩy footer xuống sát đáy cột (Pinned Bottom) -->
                     <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="1" />
 
-                    <!-- Footer cột 3 -->
+                    <!-- "+2 môn · đến 19h15" hoặc "✓ Đã xong 6 môn" -->
                     <TextView
                         android:id="@+id/col_3_footer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
                         android:fontFamily="sans-serif-medium"
                         android:includeFontPadding="false"
-                        android:lineSpacingExtra="1dp"
-                        android:maxLines="2"
+                        android:maxLines="1"
                         android:textColor="@color/widget_text_secondary"
                         android:textSize="9.5sp"
                         android:visibility="gone" />

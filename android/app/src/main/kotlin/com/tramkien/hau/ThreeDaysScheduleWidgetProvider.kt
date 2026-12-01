@@ -147,9 +147,6 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ) {
             val isDark = isSystemDarkMode(context)
-            val textPrimary = if (isDark) Color.parseColor("#FFFFFF") else Color.parseColor("#1F1F1E")
-            val textSecondary = if (isDark) Color.parseColor("#D3D1C7") else Color.parseColor("#5F5E5A")
-            val textDimmed = if (isDark) Color.parseColor("#A8A69E") else Color.parseColor("#888780")
             val views = RemoteViews(context.packageName, R.layout.widget_schedule_three_days)
 
             val vnTz = TimeZone.getTimeZone(VN_TIMEZONE_ID)
@@ -183,54 +180,43 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.empty_state_container, View.GONE)
                 views.setViewVisibility(R.id.content_container, View.VISIBLE)
 
-                // Cấu hình ID cho 3 cột
+                // Dòng thời gian, đồng bộ iOS: tối đa 3 môn/cột, ưu tiên ca thi,
+                // "+N môn · đến 19h15" khi bị ẩn, hôm nay không có nhãn số môn.
+                val palette = WidgetPalette(isDark)
                 val colContainers = intArrayOf(R.id.col_1_container, R.id.col_2_container, R.id.col_3_container)
                 val colTitles = intArrayOf(R.id.col_1_title, R.id.col_2_title, R.id.col_3_title)
                 val colBadges = intArrayOf(R.id.col_1_badge, R.id.col_2_badge, R.id.col_3_badge)
                 val colEmpties = intArrayOf(R.id.col_1_empty, R.id.col_2_empty, R.id.col_3_empty)
                 val colCardsList = intArrayOf(R.id.col_1_cards, R.id.col_2_cards, R.id.col_3_cards)
-
-                val colCard1Layouts = intArrayOf(R.id.col_1_card_1, R.id.col_2_card_1, R.id.col_3_card_1)
-                val colCard1TimeRooms = intArrayOf(R.id.col_1_card_1_time_room, R.id.col_2_card_1_time_room, R.id.col_3_card_1_time_room)
-                val colCard1Titles = intArrayOf(R.id.col_1_card_1_title, R.id.col_2_card_1_title, R.id.col_3_card_1_title)
-
-                val colCard2Layouts = intArrayOf(R.id.col_1_card_2, R.id.col_2_card_2, R.id.col_3_card_2)
-                val colCard2TimeRooms = intArrayOf(R.id.col_1_card_2_time_room, R.id.col_2_card_2_time_room, R.id.col_3_card_2_time_room)
-                val colCard2Titles = intArrayOf(R.id.col_1_card_2_title, R.id.col_2_card_2_title, R.id.col_3_card_2_title)
-
-                val colCard3Layouts = intArrayOf(R.id.col_1_card_3, R.id.col_2_card_3, R.id.col_3_card_3)
-                val colCard3TimeRooms = intArrayOf(R.id.col_1_card_3_time_room, R.id.col_2_card_3_time_room, R.id.col_3_card_3_time_room)
-                val colCard3Titles = intArrayOf(R.id.col_1_card_3_title, R.id.col_2_card_3_title, R.id.col_3_card_3_title)
-
-                val colCard4Layouts = intArrayOf(R.id.col_1_card_4, R.id.col_2_card_4, R.id.col_3_card_4)
-                val colCard4TimeRooms = intArrayOf(R.id.col_1_card_4_time_room, R.id.col_2_card_4_time_room, R.id.col_3_card_4_time_room)
-                val colCard4Titles = intArrayOf(R.id.col_1_card_4_title, R.id.col_2_card_4_title, R.id.col_3_card_4_title)
                 val colFooters = intArrayOf(R.id.col_1_footer, R.id.col_2_footer, R.id.col_3_footer)
+                val maxRows = 3
+                val dayMs = 86_400_000L
+                val todayStartMs = Calendar.getInstance(vnTz).apply {
+                    timeInMillis = nowMs
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+                val sorted = allSessions.sortedBy { it.startMs }
 
                 for (colIdx in 0..2) {
-                    val calDay = Calendar.getInstance(vnTz).apply {
-                        timeInMillis = nowMs
-                        add(Calendar.DAY_OF_YEAR, colIdx)
-                    }
-
-                    val targetYear = calDay.get(Calendar.YEAR)
-                    val targetMonth = calDay.get(Calendar.MONTH) + 1
-                    val targetDay = calDay.get(Calendar.DAY_OF_MONTH)
-                    val isTodayCol = (colIdx == 0)
-
-                    val dayStr = String.format(Locale.US, "%02d", targetDay)
-                    val monthStr = String.format(Locale.US, "%02d", targetMonth)
-                    val title = if (isTodayCol) {
-                        "Hôm nay $dayStr/$monthStr"
-                    } else {
-                        val weekdayAbbr = getVietnameseWeekdayAbbr(calDay.timeInMillis)
-                        "$weekdayAbbr · $dayStr/$monthStr"
-                    }
-
+                    val c = colIdx + 1
+                    val dayStartMs = todayStartMs + colIdx * dayMs
+                    val isTodayCol = colIdx == 0
+                    val calDay = Calendar.getInstance(vnTz).apply { timeInMillis = dayStartMs }
+                    val ddMm = String.format(
+                        Locale.US, "%02d/%02d",
+                        calDay.get(Calendar.DAY_OF_MONTH), calDay.get(Calendar.MONTH) + 1
+                    )
+                    val title = if (isTodayCol) "Hôm nay $ddMm" else "${getVietnameseWeekdayAbbr(dayStartMs)} · $ddMm"
                     views.setTextViewText(colTitles[colIdx], title)
+                    views.setTextColor(colTitles[colIdx], if (isTodayCol) palette.acc else palette.t1)
 
-                    // Deep link cho cột: tramkien://schedule?date=yyyy-MM-dd
-                    val dateIsoStr = String.format(Locale.US, "%04d-%02d-%02d", targetYear, targetMonth, targetDay)
+                    val dateIsoStr = String.format(
+                        Locale.US, "%04d-%02d-%02d",
+                        calDay.get(Calendar.YEAR), calDay.get(Calendar.MONTH) + 1, calDay.get(Calendar.DAY_OF_MONTH)
+                    )
                     val colIntent = Intent(Intent.ACTION_VIEW, Uri.parse("tramkien://schedule?date=$dateIsoStr")).apply {
                         setClass(context, MainActivity::class.java)
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -245,196 +231,64 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                     views.setOnClickPendingIntent(colTitles[colIdx], colPending)
                     views.setOnClickPendingIntent(colEmpties[colIdx], colPending)
 
-                    // Lọc các ca trong ngày
-                    val calSession = Calendar.getInstance(vnTz)
-                    val daySessions = allSessions.filter { s ->
-                        calSession.timeInMillis = s.startMs
-                        calSession.get(Calendar.YEAR) == targetYear &&
-                        calSession.get(Calendar.MONTH) + 1 == targetMonth &&
-                        calSession.get(Calendar.DAY_OF_MONTH) == targetDay
-                    }.sortedBy { it.startMs }
+                    val daySessions = sorted.filter { it.startMs >= dayStartMs && it.startMs < dayStartMs + dayMs }
+                    val subjectCount = daySessions.map { it.subject.trim() }.toSet().size
 
-                    val pastCount = if (isTodayCol) {
-                        daySessions.count { it.endMs <= nowMs }
-                    } else 0
-
-                    // Với cột hôm nay: Bỏ qua môn đã kết thúc (past: endMs <= nowMs)
-                    val remainingSessions = if (isTodayCol) {
-                        daySessions.filter { it.endMs > nowMs }
-                    } else {
-                        daySessions
-                    }
-
-                    // QUY TẮC ƯU TIÊN LỊCH THI (AC-11):
-                    // Lịch thi mang nền đỏ và LUÔNG LUÔN ĐƯỢC ƯU TIÊN VÀO VÙNG HIỂN THỊ (tối đa 4 thẻ).
-                    val exams = remainingSessions.filter { it.kind == "exam" }
-                    val classes = remainingSessions.filter { it.kind != "exam" }
-
-                    val chosenSessions: List<SessionData> = when {
-                        exams.size >= 4 -> exams.take(4)
-                        exams.size == 3 -> {
-                            val combined = mutableListOf(exams[0], exams[1], exams[2])
-                            if (classes.isNotEmpty()) combined.add(classes[0])
-                            combined.sortBy { it.startMs }
-                            combined
-                        }
-                        exams.size == 2 -> {
-                            val combined = mutableListOf(exams[0], exams[1])
-                            combined.addAll(classes.take(2))
-                            combined.sortBy { it.startMs }
-                            combined
-                        }
-                        exams.size == 1 -> {
-                            val combined = mutableListOf(exams[0])
-                            combined.addAll(classes.take(3))
-                            combined.sortBy { it.startMs }
-                            combined
-                        }
-                        else -> classes.take(4)
-                    }
-
-                    // Kỷ luật ẩn hiện "+N": Chỉ hiển thị khi N > 0, tuyệt đối không hiển thị +0
-                    val hiddenCount = remainingSessions.size - chosenSessions.size
-                    if (hiddenCount > 0) {
-                        views.setTextViewText(colBadges[colIdx], "+$hiddenCount")
+                    if (!isTodayCol && daySessions.isNotEmpty()) {
+                        views.setTextViewText(colBadges[colIdx], "$subjectCount môn")
+                        views.setTextColor(colBadges[colIdx], palette.t2)
                         views.setViewVisibility(colBadges[colIdx], View.VISIBLE)
                     } else {
                         views.setViewVisibility(colBadges[colIdx], View.GONE)
                     }
 
-                    if (chosenSessions.isEmpty()) {
-                        // Cột trống -> Hiển thị lời chúc / thông báo hoàn thành thân thiện
-                        val emptyText = if (isTodayCol) {
-                            if (daySessions.isNotEmpty()) {
-                                "Đã xong lịch hôm nay 🎉\nChúc bạn buổi tối vui vẻ"
-                            } else {
-                                "Hôm nay không có lịch học 🎉\nChúc bạn ngày mới tốt lành!"
-                            }
-                        } else {
-                            "Trống"
-                        }
-                        views.setTextViewText(colEmpties[colIdx], emptyText)
+                    if (daySessions.isEmpty()) {
+                        views.setTextViewText(colEmpties[colIdx], "Không có lịch")
+                        views.setTextColor(colEmpties[colIdx], palette.t3)
                         views.setViewVisibility(colEmpties[colIdx], View.VISIBLE)
                         views.setViewVisibility(colCardsList[colIdx], View.GONE)
-                        views.setViewVisibility(colFooters[colIdx], View.GONE)
+                        continue
+                    }
+                    views.setViewVisibility(colEmpties[colIdx], View.GONE)
+                    views.setViewVisibility(colCardsList[colIdx], View.VISIBLE)
+
+                    val pool = if (isTodayCol) daySessions.filter { it.endMs > nowMs } else daySessions
+                    val finishedToday = isTodayCol && pool.isEmpty()
+                    val visible = if (finishedToday) {
+                        daySessions.takeLast(maxRows)
                     } else {
-                        views.setViewVisibility(colEmpties[colIdx], View.GONE)
-                        views.setViewVisibility(colCardsList[colIdx], View.VISIBLE)
+                        WidgetPalette.pickVisible(pool, maxRows, { it.kind == "exam" }, { it.startMs })
+                    }
+                    val compact = visible.size > 2
 
-                        val activeSession = if (isTodayCol) {
-                            chosenSessions
-                                .filter { it.startMs <= nowMs && nowMs < it.endMs }
-                                .sortedWith(compareByDescending<SessionData> { it.kind == "exam" }.thenBy { it.startMs })
-                                .firstOrNull()
-                        } else null
-
-                        val isAdaptiveMode = (chosenSessions.size <= 2)
-
-                        // Thẻ 1
-                        if (chosenSessions.isNotEmpty()) {
-                            bindThreeDaysCard(
-                                context,
-                                views,
-                                colCard1Layouts[colIdx],
-                                colCard1TimeRooms[colIdx],
-                                colCard1Titles[colIdx],
-                                chosenSessions[0],
-                                nowMs,
-                                isTodayCol,
-                                timeFormat,
-                                isDark,
-                                appWidgetId,
-                                (colIdx * 4) + 1,
-                                chosenSessions[0].id == activeSession?.id,
-                                isAdaptiveMode
-                            )
-                            views.setViewVisibility(colCard1Layouts[colIdx], View.VISIBLE)
-                        } else {
-                            views.setViewVisibility(colCard1Layouts[colIdx], View.GONE)
+                    for (k in 1..maxRows) {
+                        val rowId = context.resources.getIdentifier("col_${c}_card_${k}", "id", context.packageName)
+                        val session = visible.getOrNull(k - 1)
+                        if (session == null) {
+                            views.setViewVisibility(rowId, View.GONE)
+                            continue
                         }
+                        bindTimelineRow(
+                            context, views, c, k, session, nowMs, timeFormat, palette,
+                            compact = compact,
+                            isFirst = k == 1,
+                            isLast = k == visible.size,
+                            appWidgetId = appWidgetId
+                        )
+                        views.setViewVisibility(rowId, View.VISIBLE)
+                    }
 
-                        // Thẻ 2
-                        if (chosenSessions.size >= 2) {
-                            bindThreeDaysCard(
-                                context,
-                                views,
-                                colCard2Layouts[colIdx],
-                                colCard2TimeRooms[colIdx],
-                                colCard2Titles[colIdx],
-                                chosenSessions[1],
-                                nowMs,
-                                isTodayCol,
-                                timeFormat,
-                                isDark,
-                                appWidgetId,
-                                (colIdx * 4) + 2,
-                                chosenSessions[1].id == activeSession?.id,
-                                isAdaptiveMode
-                            )
-                            views.setViewVisibility(colCard2Layouts[colIdx], View.VISIBLE)
-                        } else {
-                            views.setViewVisibility(colCard2Layouts[colIdx], View.GONE)
-                        }
-
-                        // Thẻ 3
-                        if (chosenSessions.size >= 3) {
-                            bindThreeDaysCard(
-                                context,
-                                views,
-                                colCard3Layouts[colIdx],
-                                colCard3TimeRooms[colIdx],
-                                colCard3Titles[colIdx],
-                                chosenSessions[2],
-                                nowMs,
-                                isTodayCol,
-                                timeFormat,
-                                isDark,
-                                appWidgetId,
-                                (colIdx * 4) + 3,
-                                chosenSessions[2].id == activeSession?.id,
-                                false
-                            )
-                            views.setViewVisibility(colCard3Layouts[colIdx], View.VISIBLE)
-                        } else {
-                            views.setViewVisibility(colCard3Layouts[colIdx], View.GONE)
-                        }
-
-                        // Thẻ 4
-                        if (chosenSessions.size >= 4) {
-                            bindThreeDaysCard(
-                                context,
-                                views,
-                                colCard4Layouts[colIdx],
-                                colCard4TimeRooms[colIdx],
-                                colCard4Titles[colIdx],
-                                chosenSessions[3],
-                                nowMs,
-                                isTodayCol,
-                                timeFormat,
-                                isDark,
-                                appWidgetId,
-                                (colIdx * 4) + 4,
-                                chosenSessions[3].id == activeSession?.id,
-                                false
-                            )
-                            views.setViewVisibility(colCard4Layouts[colIdx], View.VISIBLE)
-                        } else {
-                            views.setViewVisibility(colCard4Layouts[colIdx], View.GONE)
-                        }
-
-                        // Footer trạng thái dưới đáy: môn đã xong (hôm nay) / tổng số môn (ngày kế tiếp)
-                        val footerText = if (isTodayCol) {
-                            if (pastCount > 0) "$pastCount môn đã xong" else "Tổng ${daySessions.size} môn"
-                        } else {
-                            "Tổng ${daySessions.size} môn"
-                        }
-
-                        if (footerText.isNotEmpty()) {
-                            views.setTextViewText(colFooters[colIdx], footerText)
-                            views.setViewVisibility(colFooters[colIdx], View.VISIBLE)
-                        } else {
-                            views.setViewVisibility(colFooters[colIdx], View.GONE)
-                        }
+                    val footer = if (finishedToday) {
+                        "✓ Đã xong $subjectCount môn"
+                    } else {
+                        WidgetPalette.moreLabel(pool.size - visible.size, pool.last().endMs, timeFormat)
+                    }
+                    if (footer != null) {
+                        views.setTextViewText(colFooters[colIdx], footer)
+                        views.setTextColor(colFooters[colIdx], if (finishedToday) palette.ok else palette.t2)
+                        views.setViewVisibility(colFooters[colIdx], View.VISIBLE)
+                    } else {
+                        views.setViewVisibility(colFooters[colIdx], View.GONE)
                     }
                 }
             }
@@ -443,58 +297,62 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
             scheduleNextAlarm(context, allSessions)
         }
 
-        private fun bindThreeDaysCard(
+        private fun bindTimelineRow(
             context: Context,
             views: RemoteViews,
-            cardLayoutId: Int,
-            timeRoomId: Int,
-            titleId: Int,
+            col: Int,
+            row: Int,
             session: SessionData,
             nowMs: Long,
-            isToday: Boolean,
             timeFormat: SimpleDateFormat,
-            isDark: Boolean,
-            appWidgetId: Int,
-            requestOffset: Int,
-            isCurrent: Boolean,
-            isAdaptive: Boolean = false
+            palette: WidgetPalette,
+            compact: Boolean,
+            isFirst: Boolean,
+            isLast: Boolean,
+            appWidgetId: Int
         ) {
+            fun id(suffix: String) = context.resources.getIdentifier("col_${col}_card_${row}$suffix", "id", context.packageName)
             val isExam = session.kind == "exam"
+            val state = WidgetPalette.rowState(session.startMs, session.endMs, nowMs)
 
-            val startStr = timeFormat.format(Date(session.startMs))
-            val roomStr = simplifyRoom(session.room)
-
-            val timeRoomLine = if (roomStr.isNotEmpty()) "$startStr · $roomStr" else startStr
-            val displayTitle: String
-            if (isAdaptive) {
-                // Adaptive Card (1-2 môn): Ưu tiên hiển thị tên môn đầy đủ (tối đa 48 ký tự ngắt 2 dòng)
-                val rawTitle = if (session.subject.trim().isNotEmpty()) session.subject.trim() else session.shortName.trim()
-                val titleWithExam = if (isExam) "Thi $rawTitle" else rawTitle
-                displayTitle = truncatePreserveSuffix(titleWithExam, 48)
-            } else {
-                // Compact Card (3-4 môn): Dùng tên viết tắt siêu gọn 1 dòng (tối đa 24 ký tự)
-                val rawShortName = if (session.shortName.trim().isNotEmpty()) session.shortName.trim() else session.subject.trim()
-                val titleWithExam = if (isExam) "Thi $rawShortName" else rawShortName
-                displayTitle = truncatePreserveSuffix(titleWithExam, 24)
-            }
-
-            views.setTextViewText(timeRoomId, timeRoomLine)
-            views.setTextViewText(titleId, displayTitle)
-
-            // Nền & màu chữ theo token
-            if (isExam) {
-                val bgRes = if (isCurrent) R.drawable.widget_card_rounded_8dp_exam_current else R.drawable.widget_card_rounded_8dp_exam
-                views.setInt(cardLayoutId, "setBackgroundResource", bgRes)
-            } else {
-                val safeColorIdx = session.color.coerceIn(0, 7)
-                val bgResName = if (isCurrent) "widget_card_subject_${safeColorIdx}_current" else "widget_card_subject_$safeColorIdx"
-                val bgRes = context.resources.getIdentifier(bgResName, "drawable", context.packageName)
-                if (bgRes != 0) {
-                    views.setInt(cardLayoutId, "setBackgroundResource", bgRes)
+            // Điểm đánh dấu: rỗng viền màu môn (sắp tới), đặc màu nhấn (đang học), xám (đã qua)
+            val markerId = id("_marker")
+            when (state) {
+                WidgetPalette.RowState.NEXT -> {
+                    views.setImageViewResource(markerId, R.drawable.widget_tl_ring)
+                    views.setInt(markerId, "setColorFilter", if (isExam) palette.exam else palette.subject(session.color))
+                }
+                WidgetPalette.RowState.NOW -> {
+                    views.setImageViewResource(markerId, R.drawable.widget_tl_dot)
+                    views.setInt(markerId, "setColorFilter", palette.acc)
+                }
+                WidgetPalette.RowState.PAST -> {
+                    views.setImageViewResource(markerId, R.drawable.widget_tl_dot)
+                    views.setInt(markerId, "setColorFilter", palette.line)
                 }
             }
+            // Đường nối dọc chỉ nằm giữa các điểm
+            views.setInt(id("_line_top"), "setBackgroundColor", palette.line)
+            views.setInt(id("_line_bottom"), "setBackgroundColor", palette.line)
+            views.setViewVisibility(id("_line_top"), if (isFirst) View.GONE else View.VISIBLE)
+            views.setViewVisibility(id("_line_bottom"), if (isLast) View.GONE else View.VISIBLE)
 
-            // Deep link tới phiên cụ thể
+            val startStr = timeFormat.format(Date(session.startMs))
+            views.setTextViewText(id("_time_room"), palette.timeRoom(startStr, simplifyRoom(session.room), state))
+
+            val name = if (compact) {
+                val short = if (session.shortName.trim().isNotEmpty()) session.shortName.trim() else session.subject.trim()
+                truncatePreserveSuffix(short, 24)
+            } else {
+                truncatePreserveSuffix(session.subject.trim().ifEmpty { session.shortName.trim() }, 48)
+            }
+            val titleId = id("_title")
+            views.setTextViewText(
+                titleId,
+                palette.nameWithExamTag(name, isExam, if (state == WidgetPalette.RowState.PAST) palette.t3 else palette.t1)
+            )
+            views.setInt(titleId, "setMaxLines", if (compact) 1 else 2)
+
             val sessionCal = Calendar.getInstance(TimeZone.getTimeZone(VN_TIMEZONE_ID)).apply {
                 timeInMillis = session.startMs
             }
@@ -511,11 +369,11 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
             }
             val cardPending = PendingIntent.getActivity(
                 context,
-                (appWidgetId * 100) + requestOffset,
+                (appWidgetId * 100) + (col - 1) * 4 + row,
                 cardIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            views.setOnClickPendingIntent(cardLayoutId, cardPending)
+            views.setOnClickPendingIntent(id(""), cardPending)
         }
 
         fun simplifyRoom(rawRoom: String): String {

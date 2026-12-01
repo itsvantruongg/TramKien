@@ -11,7 +11,7 @@
     <LinearLayout
         android:id="@+id/month_left_container"
         android:layout_width="0dp"
-        android:layout_weight="1"
+        android:layout_weight="0.42"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
@@ -136,12 +136,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_0_0"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_0_0"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_0_0"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_0_1"
@@ -168,12 +183,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_0_1"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_0_1"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_0_1"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_0_2"
@@ -200,12 +230,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_0_2"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_0_2"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_0_2"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_0_3"
@@ -232,12 +277,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_0_3"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_0_3"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_0_3"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_0_4"
@@ -264,12 +324,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_0_4"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_0_4"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_0_4"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_0_5"
@@ -296,12 +371,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_0_5"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_0_5"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_0_5"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_0_6"
@@ -328,12 +418,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_0_6"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_0_6"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_0_6"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
         <LinearLayout
@@ -368,12 +473,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_1_0"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_1_0"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_1_0"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_1_1"
@@ -400,12 +520,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_1_1"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_1_1"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_1_1"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_1_2"
@@ -432,12 +567,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_1_2"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_1_2"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_1_2"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_1_3"
@@ -464,12 +614,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_1_3"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_1_3"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_1_3"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_1_4"
@@ -496,12 +661,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_1_4"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_1_4"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_1_4"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_1_5"
@@ -528,12 +708,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_1_5"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_1_5"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_1_5"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_1_6"
@@ -560,12 +755,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_1_6"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_1_6"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_1_6"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
         <LinearLayout
@@ -600,12 +810,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_2_0"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_2_0"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_2_0"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_2_1"
@@ -632,12 +857,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_2_1"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_2_1"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_2_1"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_2_2"
@@ -664,12 +904,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_2_2"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_2_2"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_2_2"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_2_3"
@@ -696,12 +951,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_2_3"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_2_3"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_2_3"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_2_4"
@@ -728,12 +998,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_2_4"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_2_4"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_2_4"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_2_5"
@@ -760,12 +1045,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_2_5"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_2_5"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_2_5"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_2_6"
@@ -792,12 +1092,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_2_6"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_2_6"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_2_6"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
         <LinearLayout
@@ -832,12 +1147,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_3_0"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_3_0"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_3_0"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_3_1"
@@ -864,12 +1194,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_3_1"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_3_1"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_3_1"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_3_2"
@@ -896,12 +1241,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_3_2"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_3_2"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_3_2"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_3_3"
@@ -928,12 +1288,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_3_3"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_3_3"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_3_3"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_3_4"
@@ -960,12 +1335,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_3_4"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_3_4"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_3_4"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_3_5"
@@ -992,12 +1382,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_3_5"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_3_5"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_3_5"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_3_6"
@@ -1024,12 +1429,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_3_6"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_3_6"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_3_6"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
         <LinearLayout
@@ -1064,12 +1484,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_4_0"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_4_0"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_4_0"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_4_1"
@@ -1096,12 +1531,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_4_1"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_4_1"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_4_1"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_4_2"
@@ -1128,12 +1578,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_4_2"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_4_2"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_4_2"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_4_3"
@@ -1160,12 +1625,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_4_3"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_4_3"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_4_3"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_4_4"
@@ -1192,12 +1672,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_4_4"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_4_4"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_4_4"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_4_5"
@@ -1224,12 +1719,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_4_5"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_4_5"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_4_5"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_4_6"
@@ -1256,12 +1766,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_4_6"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_4_6"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_4_6"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
         <LinearLayout
@@ -1296,12 +1821,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_5_0"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_5_0"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_5_0"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_5_1"
@@ -1328,12 +1868,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_5_1"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_5_1"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_5_1"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_5_2"
@@ -1360,12 +1915,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_5_2"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_5_2"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_5_2"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_5_3"
@@ -1392,12 +1962,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_5_3"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_5_3"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_5_3"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_5_4"
@@ -1424,12 +2009,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_5_4"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_5_4"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_5_4"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_5_5"
@@ -1456,12 +2056,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_5_5"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_5_5"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_5_5"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:id="@+id/cell_5_6"
@@ -1488,12 +2103,27 @@
                     android:textColor="@color/widget_accent_on"
                     android:textSize="9.5sp"
                     android:visibility="gone" />
-                <ImageView
+                <LinearLayout
                     android:id="@+id/cell_dot_5_6"
-                    android:layout_width="3dp"
-                    android:layout_height="3dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="4dp"
                     android:layout_marginTop="1dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/cell_dotc_5_6"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/cell_dote_5_6"
+                        android:layout_width="4dp"
+                        android:layout_height="4dp"
+                        android:layout_marginLeft="1.5dp"
+                        android:src="@drawable/widget_tl_dot"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -1507,7 +2137,7 @@
     <LinearLayout
         android:id="@+id/today_right_container"
         android:layout_width="0dp"
-        android:layout_weight="1"
+        android:layout_weight="0.58"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
@@ -1563,143 +2193,312 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- Khung chứa tối đa 2 thẻ môn -->
+        <!-- Danh sách hôm nay: mỗi môn 1 dòng, chấm màu không nền -->
         <LinearLayout
             android:id="@+id/today_cards_container"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="3dp"
             android:orientation="vertical">
 
-            <!-- Thẻ môn 1 -->
-            <LinearLayout
-                android:id="@+id/today_card_1"
+            <TextView
+                android:id="@+id/today_past_line"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingLeft="6dp"
-                android:paddingRight="6dp"
-                android:paddingTop="3.5dp"
-                android:paddingBottom="3.5dp">
-                <TextView
-                    android:id="@+id/card_1_time_room"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="sans-serif-medium"
-                    android:maxLines="1"
-                    android:textSize="10.5sp"
-                    android:textColor="@color/widget_text_secondary" />
-                <TextView
-                    android:id="@+id/card_1_title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textSize="10.5sp"
-                    android:textColor="@color/widget_card_title" />
-            </LinearLayout>
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="10.5sp"
+                android:visibility="gone" />
 
-            <!-- Thẻ môn 2 -->
-            <LinearLayout
-                android:id="@+id/today_card_2"
+            <TextView
+                android:id="@+id/today_done_line"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3.5dp"
-                android:orientation="vertical"
-                android:paddingLeft="6dp"
-                android:paddingRight="6dp"
-                android:paddingTop="3.5dp"
-                android:paddingBottom="3.5dp">
-                <TextView
-                    android:id="@+id/card_2_time_room"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:fontFamily="sans-serif-medium"
-                    android:maxLines="1"
-                    android:textSize="10.5sp"
-                    android:textColor="@color/widget_text_secondary" />
-                <TextView
-                    android:id="@+id/card_2_title"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textSize="10.5sp"
-                    android:textColor="@color/widget_card_title" />
-            </LinearLayout>
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
-            <!-- Thẻ môn 3 -->
-            <LinearLayout
-                android:id="@+id/today_card_3"
+            <TextView
+                android:id="@+id/today_section_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3.5dp"
-                android:orientation="vertical"
-                android:paddingLeft="6dp"
-                android:paddingRight="6dp"
-                android:paddingTop="3.5dp"
-                android:paddingBottom="3.5dp"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.04"
+                android:maxLines="1"
+                android:textAllCaps="true"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="9sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/today_row_1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
                 android:visibility="gone">
+                <ImageView
+                    android:id="@+id/today_row_1_dot"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:src="@drawable/widget_tl_dot" />
                 <TextView
-                    android:id="@+id/card_3_time_room"
-                    android:layout_width="match_parent"
+                    android:id="@+id/today_row_1_time"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/today_row_1_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textSize="10.5sp"
-                    android:textColor="@color/widget_text_secondary" />
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="10.5sp" />
                 <TextView
-                    android:id="@+id/card_3_title"
-                    android:layout_width="match_parent"
+                    android:id="@+id/today_row_1_room"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
+                    android:layout_marginLeft="4dp"
                     android:ellipsize="end"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:textSize="10.5sp"
-                    android:textColor="@color/widget_card_title" />
+                    android:maxWidth="46dp"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/today_row_2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+                <ImageView
+                    android:id="@+id/today_row_2_dot"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:src="@drawable/widget_tl_dot" />
+                <TextView
+                    android:id="@+id/today_row_2_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/today_row_2_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="10.5sp" />
+                <TextView
+                    android:id="@+id/today_row_2_room"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="4dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:maxWidth="46dp"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/today_row_3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+                <ImageView
+                    android:id="@+id/today_row_3_dot"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:src="@drawable/widget_tl_dot" />
+                <TextView
+                    android:id="@+id/today_row_3_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/today_row_3_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="10.5sp" />
+                <TextView
+                    android:id="@+id/today_row_3_room"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="4dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:maxWidth="46dp"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/today_row_4"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+                <ImageView
+                    android:id="@+id/today_row_4_dot"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:src="@drawable/widget_tl_dot" />
+                <TextView
+                    android:id="@+id/today_row_4_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/today_row_4_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="10.5sp" />
+                <TextView
+                    android:id="@+id/today_row_4_room"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="4dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:maxWidth="46dp"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/today_row_5"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+                <ImageView
+                    android:id="@+id/today_row_5_dot"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:src="@drawable/widget_tl_dot" />
+                <TextView
+                    android:id="@+id/today_row_5_time"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/today_row_5_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text_primary"
+                    android:textSize="10.5sp" />
+                <TextView
+                    android:id="@+id/today_row_5_room"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="4dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:maxWidth="46dp"
+                    android:textColor="@color/widget_text_secondary"
+                    android:textSize="10sp" />
             </LinearLayout>
 
-            <!-- Spacer đẩy footer xuống đáy -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
-            <!-- Footer: 2 dòng tách biệt -->
-            <LinearLayout
-                android:id="@+id/today_overflow_container"
+            <!-- "+2 môn · đến 19h15" -->
+            <TextView
+                android:id="@+id/today_overflow_footer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/today_overflow_footer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/widget_text_secondary"
-                    android:textSize="10.5sp"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/today_overflow_done"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/widget_text_secondary"
-                    android:textSize="10sp"
-                    android:visibility="gone" />
-            </LinearLayout>
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="9.5sp"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
