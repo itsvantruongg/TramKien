@@ -285,8 +285,29 @@ struct ThreeDays4x2ViewModel {
     }
 }
 
+/// Tên App Group thật sau khi ký: SideStore/AltStore đổi tên group (vd. group.com.tramkien.hau.<TEAMID>).
+/// Đọc từ embedded.mobileprovision; không có (bản App Store) thì dùng group gốc.
+/// Giữ giống hệt bản trong Runner/AppDelegate.swift.
+enum TramKienAppGroup {
+    static let fallback = "group.vn.edu.hau.tramkien"
+    static let id: String = {
+        let url = Bundle.main.bundleURL.appendingPathComponent("embedded.mobileprovision")
+        guard let data = try? Data(contentsOf: url),
+              let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+              let plist = try? PropertyListSerialization.propertyList(
+                from: data.subdata(in: start.lowerBound..<end.upperBound), options: [], format: nil) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any],
+              let groups = entitlements["com.apple.security.application-groups"] as? [String]
+        else { return fallback }
+        return groups.first(where: {
+            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil
+        }) ?? fallback
+    }()
+}
+
 func readSnapshotFromAppGroup() -> SnapshotPayload? {
-    let appGroupId = "group.vn.edu.hau.tramkien"
+    let appGroupId = TramKienAppGroup.id
     let maxAgeMs: Int64 = 180 * 24 * 60 * 60 * 1000
     let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
 
@@ -1815,7 +1836,7 @@ struct ScheduleTimelineProvider: TimelineProvider {
     }
 
     static func loadData(for family: WidgetFamily) -> ScheduleWidgetEntry {
-        let appGroupId = "group.vn.edu.hau.tramkien"
+        let appGroupId = TramKienAppGroup.id
         let userDefaults = UserDefaults(suiteName: appGroupId) ?? UserDefaults.standard
 
         let specificKey: String

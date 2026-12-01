@@ -20,6 +20,7 @@ import 'services/app_info_service.dart';
 import 'services/background_sync_service.dart';
 import 'services/local_notification_service.dart';
 import 'services/widget_data_sync_service.dart';
+import 'services/widget/widget_snapshot_storage.dart';
 import 'widgets/shared_widgets.dart';
 import 'theme/app_theme.dart';
 
@@ -36,6 +37,7 @@ Future<void> main() async {
 
   if (!kIsWeb && (Platform.isIOS || Platform.isAndroid)) {
     try {
+      await WidgetSnapshotStorage.resolveAppGroupId();
       await HomeWidget.setAppGroupId(WidgetDataSyncService.appGroupId);
     } catch (e) {
       debugPrint('⚠️ HomeWidget.setAppGroupId error: $e');

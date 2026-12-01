@@ -10,9 +10,24 @@ import '../../models/widget_schedule_snapshot.dart';
 class WidgetSnapshotStorage {
   static const String snapshotFileName = 'widget_schedule_snapshot.json';
   static const String keySnapshotData = 'widget_schedule_snapshot';
-  static const String appGroupId = 'group.vn.edu.hau.tramkien';
+  /// Mặc định là group gốc; trên iOS được thay bằng group thật sau khi ký lại
+  /// (SideStore đổi tên group, ví dụ group.com.tramkien.hau.<TEAMID>).
+  static String appGroupId = 'group.vn.edu.hau.tramkien';
   static const MethodChannel _widgetChannel =
       MethodChannel('com.tramkien.hau/widget');
+
+  /// Lấy tên App Group thật từ native (đọc embedded.mobileprovision). Gọi một lần lúc khởi động.
+  static Future<void> resolveAppGroupId() async {
+    if (kIsWeb || !Platform.isIOS) return;
+    try {
+      final id = await _widgetChannel
+          .invokeMethod<String>('getAppGroupId')
+          .timeout(const Duration(seconds: 3));
+      if (id != null && id.isNotEmpty) appGroupId = id;
+    } catch (e) {
+      debugPrint('⚠️ [WidgetSnapshotStorage] Cannot resolve App Group id: $e');
+    }
+  }
 
   /// Hàng đợi tuần tự đảm bảo các lần ghi không bị tranh chấp tài nguyên (mutex)
   static Future<void> _sequentialLock = Future.value();

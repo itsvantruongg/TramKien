@@ -15,7 +15,7 @@ import 'widget/widget_snapshot_storage.dart';
 
 /// Dịch vụ đồng bộ dữ liệu và tính toán cửa sổ thời gian cho Widget (SPEC-WIDGET-STUDIO-01)
 class WidgetDataSyncService {
-  static const String appGroupId = 'group.vn.edu.hau.tramkien';
+  static String get appGroupId => WidgetSnapshotStorage.appGroupId;
   static const String keyWidgetScheduleData = 'widget_schedule_data';
   static const String keyWidgetScheduleDataSingleDay = 'widget_schedule_data_single_day';
   static const String keyWidgetScheduleDataTomorrow = 'widget_schedule_data_tomorrow';
