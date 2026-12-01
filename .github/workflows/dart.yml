@@ -95,6 +95,32 @@ jobs:
           FLUTTER_XCODE_CODE_SIGN_IDENTITY: ""
         run: flutter build ios --release --no-codesign
 
+      # Ký tạm (ad-hoc) kèm entitlements App Group để Sideloadly đọc được và cấp App Group
+      # cho cả app lẫn widget. Không có Sign in with Apple vì Apple ID miễn phí không hỗ trợ.
+      - name: Ad-hoc sign with App Group entitlements
+        run: |
+          cat > adhoc.entitlements << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+          	<key>com.apple.security.application-groups</key>
+          	<array>
+          		<string>group.vn.edu.hau.tramkien</string>
+          	</array>
+          </dict>
+          </plist>
+          EOF
+          APP=Runner.app
+          APPEX=$APP/PlugIns/ScheduleWidgetExtensionExtension.appex
+          find "$APP/Frameworks" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -exec codesign -f -s - {} \;
+          codesign -f -s - --entitlements adhoc.entitlements "$APPEX"
+          codesign -f -s - --entitlements adhoc.entitlements "$APP"
+          echo "== Entitlements widget"; codesign -d --entitlements - "$APPEX"
+          echo "== Entitlements app"; codesign -d --entitlements - "$APP"
+          rm adhoc.entitlements
+        working-directory: build/ios/iphoneos
+
       - run: mkdir Payload
         working-directory: build/ios/iphoneos
 
