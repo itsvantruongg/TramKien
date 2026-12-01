@@ -68,9 +68,6 @@ enum TramKienAppGroup {
           }
         case "getAppGroupId":
           result(TramKienAppGroup.id)
-        case "getAppGroupDebugInfo":
-          // [TEST-APPGROUP] Chẩn đoán App Group sau khi ký lại bằng Sideloadly — gỡ sau khi test xong
-          result(AppDelegate.appGroupDebugInfo())
         case "getAppGroupDirectory":
           if let containerUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: TramKienAppGroup.id) {
             result(containerUrl.path)
@@ -100,62 +97,6 @@ enum TramKienAppGroup {
   }
 
   private var initialUrlString: String? = nil
-
-  // [TEST-APPGROUP] Đọc entitlements từ embedded.mobileprovision của app và widget — gỡ sau khi test xong
-  private static func readProvisionEntitlements(_ url: URL) -> [String: Any]? {
-    guard let data = try? Data(contentsOf: url),
-          let start = data.range(of: Data("<?xml".utf8)),
-          let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
-          let plist = try? PropertyListSerialization.propertyList(
-            from: data.subdata(in: start.lowerBound..<end.upperBound), options: [], format: nil) as? [String: Any]
-    else { return nil }
-    return plist["Entitlements"] as? [String: Any]
-  }
-
-  private static func appGroupDebugInfo() -> String {
-    let fixedGroup = "group.vn.edu.hau.tramkien"
-    var lines: [String] = []
-    lines.append("App bundle: \(Bundle.main.bundleIdentifier ?? "?")")
-
-    let appProv = Bundle.main.bundleURL.appendingPathComponent("embedded.mobileprovision")
-    let appEnt = readProvisionEntitlements(appProv)
-    let appGroups = appEnt?["com.apple.security.application-groups"] as? [String] ?? []
-    lines.append("App provision: \(appEnt == nil ? "KHÔNG đọc được" : "OK")")
-    lines.append("App groups: \(appGroups.isEmpty ? "(trống)" : appGroups.joined(separator: ", "))")
-
-    var widgetGroups: [String] = []
-    if let plugins = Bundle.main.builtInPlugInsURL,
-       let items = try? FileManager.default.contentsOfDirectory(at: plugins, includingPropertiesForKeys: nil) {
-      if items.isEmpty { lines.append("Widget: KHÔNG có appex trong PlugIns") }
-      for appex in items where appex.pathExtension == "appex" {
-        let ent = readProvisionEntitlements(appex.appendingPathComponent("embedded.mobileprovision"))
-        let groups = ent?["com.apple.security.application-groups"] as? [String] ?? []
-        widgetGroups.append(contentsOf: groups)
-        lines.append("Widget \(appex.lastPathComponent)")
-        lines.append("  bundle: \(Bundle(url: appex)?.bundleIdentifier ?? "?")")
-        lines.append("  provision: \(ent == nil ? "KHÔNG đọc được" : "OK")")
-        lines.append("  groups: \(groups.isEmpty ? "(trống)" : groups.joined(separator: ", "))")
-      }
-    } else {
-      lines.append("Widget: KHÔNG có thư mục PlugIns")
-    }
-
-    let fixedOk = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: fixedGroup) != nil
-    lines.append("Container '\(fixedGroup)': \(fixedOk ? "truy cập ĐƯỢC" : "KHÔNG truy cập được")")
-    let hasSnapshot = UserDefaults(suiteName: fixedGroup)?.string(forKey: "widget_schedule_snapshot") != nil
-    lines.append("Snapshot trong group cố định: \(hasSnapshot ? "CÓ" : "KHÔNG")")
-
-    for g in Set(appGroups + widgetGroups) where g != fixedGroup {
-      let ok = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: g) != nil
-      lines.append("Container '\(g)': \(ok ? "truy cập ĐƯỢC" : "KHÔNG truy cập được")")
-    }
-    let shared = Set(appGroups).intersection(widgetGroups)
-    lines.append("Group chung app+widget: \(shared.isEmpty ? "KHÔNG CÓ" : shared.joined(separator: ", "))")
-    lines.append("Group app đang dùng: \(TramKienAppGroup.id)")
-    let hasResolvedSnapshot = UserDefaults(suiteName: TramKienAppGroup.id)?.string(forKey: "widget_schedule_snapshot") != nil
-    lines.append("Snapshot trong group đang dùng: \(hasResolvedSnapshot ? "CÓ" : "KHÔNG")")
-    return lines.joined(separator: "\n")
-  }
 
   override func application(
     _ app: UIApplication,
