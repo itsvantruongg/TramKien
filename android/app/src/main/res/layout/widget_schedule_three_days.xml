@@ -5,7 +5,10 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_card_rounded_20dp"
-    android:padding="10dp">
+    android:paddingLeft="8dp"
+    android:paddingRight="8dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp">
 
     <!-- Trạng thái trống toàn widget (khi chưa có bản chụp / chưa đăng nhập) -->
     <LinearLayout
@@ -136,7 +139,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="5dp"
+                                android:layout_marginLeft="4dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -144,7 +147,6 @@
                                     android:id="@+id/col_1_card_1_time_room"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:includeFontPadding="false"
                                     android:maxLines="1"
@@ -234,7 +236,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="5dp"
+                                android:layout_marginLeft="4dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -242,7 +244,6 @@
                                     android:id="@+id/col_1_card_2_time_room"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:includeFontPadding="false"
                                     android:maxLines="1"
@@ -331,7 +332,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="5dp"
+                                android:layout_marginLeft="4dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -339,7 +340,6 @@
                                     android:id="@+id/col_1_card_3_time_room"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:includeFontPadding="false"
                                     android:maxLines="1"
@@ -414,7 +414,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginLeft="6dp"
+            android:layout_marginLeft="2dp"
             android:orientation="vertical">
 
             <!-- Tiêu đề cột bên trái, số môn bên phải (hôm nay không có số) -->
@@ -513,7 +513,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="5dp"
+                                android:layout_marginLeft="4dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -521,7 +521,6 @@
                                     android:id="@+id/col_2_card_1_time_room"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:includeFontPadding="false"
                                     android:maxLines="1"
@@ -611,7 +610,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="5dp"
+                                android:layout_marginLeft="4dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -619,7 +618,6 @@
                                     android:id="@+id/col_2_card_2_time_room"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:includeFontPadding="false"
                                     android:maxLines="1"
@@ -708,7 +706,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="5dp"
+                                android:layout_marginLeft="4dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -716,7 +714,6 @@
                                     android:id="@+id/col_2_card_3_time_room"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:includeFontPadding="false"
                                     android:maxLines="1"
@@ -791,7 +788,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginLeft="6dp"
+            android:layout_marginLeft="2dp"
             android:orientation="vertical">
 
             <!-- Tiêu đề cột bên trái, số môn bên phải (hôm nay không có số) -->
@@ -890,7 +887,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="5dp"
+                                android:layout_marginLeft="4dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -898,7 +895,6 @@
                                     android:id="@+id/col_3_card_1_time_room"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:includeFontPadding="false"
                                     android:maxLines="1"
@@ -988,7 +984,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="5dp"
+                                android:layout_marginLeft="4dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -996,7 +992,6 @@
                                     android:id="@+id/col_3_card_2_time_room"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:includeFontPadding="false"
                                     android:maxLines="1"
@@ -1085,7 +1080,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="5dp"
+                                android:layout_marginLeft="4dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -1093,7 +1088,6 @@
                                     android:id="@+id/col_3_card_3_time_room"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:ellipsize="end"
                                     android:fontFamily="sans-serif-medium"
                                     android:includeFontPadding="false"
                                     android:maxLines="1"

@@ -41,7 +41,7 @@ class WidgetPalette(private val dark: Boolean) {
             if (dark) R.drawable.widget_exam_tag_bg_dark else R.drawable.widget_exam_tag_bg_light)
     }
 
-    /** "12:05" đậm + phòng màu phụ + "✓" khi đã qua */
+    /** "12:05" đậm + phòng màu phụ (giờ và phòng không bao giờ bị cắt "…") */
     fun timeRoom(time: String, room: String, state: RowState): CharSequence {
         val sb = SpannableStringBuilder()
         sb.append(time)
@@ -56,12 +56,6 @@ class WidgetPalette(private val dark: Boolean) {
             val start = sb.length
             sb.append(" ").append(room)
             sb.setSpan(ForegroundColorSpan(if (state == RowState.PAST) t3 else t2), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        if (state == RowState.PAST) {
-            val start = sb.length
-            sb.append(" ✓")
-            sb.setSpan(ForegroundColorSpan(ok), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(StyleSpan(Typeface.BOLD), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         return sb
     }

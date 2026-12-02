@@ -116,6 +116,20 @@ class WidgetHashUtils {
     return trimmedSubject;
   }
 
+  /// Tên viết tắt toàn bộ cho widget (ngày > 2 môn): dùng [shortName] nếu đã gọn (≤ 10 ký tự
+  /// và khác tên gốc), ngược lại lấy chữ cái đầu mỗi từ của tên môn ("Hệ điều hành" → "HĐH").
+  static String generateWidgetAbbr({
+    required String subjectName,
+    required String shortName,
+  }) {
+    final subject = subjectName.trim();
+    final short = shortName.trim();
+    if (short.isNotEmpty && short != subject && short.length <= 10) return short;
+    final acronym = _buildAcronymWithSuffix(subject);
+    if (acronym.isNotEmpty && acronym != subject) return acronym;
+    return short.isNotEmpty ? short : subject;
+  }
+
   /// Trích xuất chữ cái đầu mỗi từ viết hoa, bảo tồn số / chữ số La Mã ở cuối.
   /// Nếu tên môn có từ nối "và", "Và", "VÀ" hoặc "&", chuyển thành " & " để tách vế rõ ràng (ví dụ: KDL & KPDL).
   static String _buildAcronymWithSuffix(String name) {

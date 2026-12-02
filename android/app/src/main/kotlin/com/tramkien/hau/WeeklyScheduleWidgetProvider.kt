@@ -111,6 +111,7 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
         const val ACTION_WEEK_NEXT = "com.tramkien.hau.ACTION_WEEK_NEXT"
 
         private const val PREFS_NAME = "widget_weekly_prefs"
+        const val ANCHOR_KEY_PREFIX = "weekly_anchor_"
         private const val KEY_WEEK_OFFSET_PREFIX = "week_offset_"
         private const val SNAPSHOT_FILE_NAME = "widget_schedule_snapshot.json"
         private const val VN_TIMEZONE_ID = "Asia/Ho_Chi_Minh"
@@ -376,6 +377,20 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
                     }
                 }
 
+                // Chạm vào ngày ở dải T2…CN: mở app đúng ngày đó
+                val cellId = context.resources.getIdentifier("col_day_cell_$i", "id", context.packageName)
+                if (cellId != 0) {
+                    val dateIso = String.format(Locale.US, "%04d-%02d-%02d", dYear, dMonth + 1, dDay)
+                    val dayIntent = Intent(Intent.ACTION_VIEW, Uri.parse("tramkien://schedule?date=$dateIso")).apply {
+                        setClass(context, MainActivity::class.java)
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    }
+                    views.setOnClickPendingIntent(cellId, PendingIntent.getActivity(
+                        context, (appWidgetId * 10) + i + 7000, dayIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    ))
+                }
+
                 dayCal.add(Calendar.DAY_OF_MONTH, 1)
             }
 
@@ -410,6 +425,12 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
                 data = Uri.parse("tramkien://widget/weekly/list/$appWidgetId/${System.currentTimeMillis()}")
             }
             views.setRemoteAdapter(R.id.widget_weekly_list, serviceIntent)
+            // Giữ vị trí "hôm nay + giờ hiện tại" trong bản cập nhật đầy đủ (launcher dựng lại widget khi đổi sáng/tối)
+            if (weekOffset == 0) {
+                val anchor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .getInt(ANCHOR_KEY_PREFIX + appWidgetId, -1)
+                if (anchor >= 0) views.setScrollPosition(R.id.widget_weekly_list, anchor)
+            }
 
             // PendingIntent Template cho các hàng trong ListView
             val listClickIntent = Intent(Intent.ACTION_VIEW).apply {
@@ -631,6 +652,37 @@ class WeeklyRemoteViewsFactory(
     override fun onDataSetChanged() {
         weekOffset = WeeklyScheduleWidgetProvider.getWeekOffset(context, appWidgetId)
         buildItems()
+        scrollToNow()
+    }
+
+    /**
+     * Tuần hiện tại: cuộn danh sách tới "hôm nay + giờ hiện tại" — môn đầu tiên hôm nay chưa kết thúc,
+     * hôm nay học xong thì môn cuối của hôm nay, không có lịch thì dòng từ hôm nay trở đi.
+     * Môn mốc là môn đầu của ngày thì cuộn tới luôn tiêu đề ngày.
+     */
+    private fun scrollToNow() {
+        if (weekOffset != 0 || items.isEmpty()) return
+        val vnTz = TimeZone.getTimeZone("Asia/Ho_Chi_Minh")
+        val todayIso = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = vnTz }.format(Date())
+        fun dateOf(item: ListItem) = when (item) {
+            is ListItem.DayHeader -> item.dateIso
+            is ListItem.SessionRow -> item.dateIso
+            is ListItem.MergedEmptyDays -> item.dateIso
+        }
+        var anchor = items.indexOfFirst { it is ListItem.SessionRow && it.isToday && !it.isPast }
+        if (anchor < 0) anchor = items.indexOfLast { it is ListItem.SessionRow && it.isToday }
+        if (anchor < 0) anchor = items.indexOfFirst { dateOf(it) >= todayIso }
+        if (anchor < 0) return
+        val prev = items.getOrNull(anchor - 1)
+        if (prev is ListItem.DayHeader && prev.dateIso == dateOf(items[anchor])) anchor -= 1
+        context.getSharedPreferences("widget_weekly_prefs", Context.MODE_PRIVATE).edit()
+            .putInt(WeeklyScheduleWidgetProvider.ANCHOR_KEY_PREFIX + appWidgetId, anchor).apply()
+        try {
+            val rv = RemoteViews(context.packageName, R.layout.widget_schedule_weekly)
+            rv.setScrollPosition(R.id.widget_weekly_list, anchor)
+            AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(appWidgetId, rv)
+        } catch (_: Exception) {
+        }
     }
 
     private fun buildItems() {

@@ -118,7 +118,9 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
             val teacher: String?,
             val seat: String?,
             val color: Int,
-            val endEstimated: Boolean
+            val endEstimated: Boolean,
+            /** Tên viết tắt toàn bộ (Dart sinh), dùng khi ngày có > 2 môn */
+            val abbr: String = ""
         )
 
         fun getMonthOffset(context: Context, appWidgetId: Int): Int {
@@ -245,18 +247,23 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
             }.timeInMillis
-            val dayHasClass = BooleanArray(daysInMonth + 1)
-            val dayHasExam = BooleanArray(daysInMonth + 1)
-            for (s in allSessions) {
-                if (s.startMs < monthStartMs || s.startMs >= monthStartMs + daysInMonth * dayMs) continue
-                val d = ((s.startMs - monthStartMs) / dayMs).toInt() + 1
-                if (s.kind == "exam") dayHasExam[d] = true else dayHasClass[d] = true
-            }
+            // Lưới gồm cả ngày tháng trước (hàng đầu) và tháng sau (hàng cuối), chữ và chấm màu xám
             val weeks = (emptyLeading + daysInMonth + 6) / 7
+            val cellCount = weeks * 7
+            val gridStartMs = monthStartMs - emptyLeading * dayMs
+            val cellHasClass = BooleanArray(cellCount)
+            val cellHasExam = BooleanArray(cellCount)
+            for (s in allSessions) {
+                if (s.startMs < gridStartMs || s.startMs >= gridStartMs + cellCount * dayMs) continue
+                val i = ((s.startMs - gridStartMs) / dayMs).toInt()
+                if (s.kind == "exam") cellHasExam[i] = true else cellHasClass[i] = true
+            }
             for (r in 0 until 6) {
                 val rowId = context.resources.getIdentifier("month_row_$r", "id", context.packageName)
                 if (rowId != 0) views.setViewVisibility(rowId, if (r < weeks) View.VISIBLE else View.GONE)
             }
+            val otherText = (palette.t3 and 0x00FFFFFF) or (0x8C shl 24)
+            val otherDot = (palette.t3 and 0x00FFFFFF) or (0x73 shl 24)
 
             // Duyệt 6 hàng x 7 cột = 42 ô
             for (idx in 0 until 42) {
@@ -269,17 +276,20 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                 val dotClassId = context.resources.getIdentifier("cell_dotc_${r}_${c}", "id", context.packageName)
                 val dotExamId = context.resources.getIdentifier("cell_dote_${r}_${c}", "id", context.packageName)
 
-                if (idx < emptyLeading || idx >= emptyLeading + daysInMonth) {
+                if (idx >= cellCount) {
                     views.setTextViewText(textId, "")
-                    views.setViewVisibility(textId, View.VISIBLE)
                     views.setViewVisibility(todayTextId, View.GONE)
                     views.setViewVisibility(dotId, View.GONE)
                     views.setOnClickPendingIntent(cellId, null)
                     continue
                 }
 
-                val d = idx - emptyLeading + 1
-                val isToday = (targetYear == nowYear && targetMonth == nowMonth && d == nowDay)
+                val cellCal = Calendar.getInstance(vnTz).apply { timeInMillis = gridStartMs + idx * dayMs }
+                val y = cellCal.get(Calendar.YEAR)
+                val m = cellCal.get(Calendar.MONTH) + 1
+                val d = cellCal.get(Calendar.DAY_OF_MONTH)
+                val isOtherMonth = m != targetMonth
+                val isToday = (y == nowYear && m == nowMonth && d == nowDay)
                 if (isToday) {
                     views.setViewVisibility(textId, View.GONE)
                     views.setViewVisibility(todayTextId, View.VISIBLE)
@@ -288,26 +298,34 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(textId, View.VISIBLE)
                     views.setViewVisibility(todayTextId, View.GONE)
                     views.setTextViewText(textId, "$d")
-                    views.setTextColor(textId, if (c == 6) palette.t3 else palette.t1)
+                    views.setTextColor(textId, when {
+                        isOtherMonth -> otherText
+                        c == 6 -> palette.t3
+                        else -> palette.t1
+                    })
                 }
 
-                // Tối đa 2 chấm: xanh = có học, đỏ = có thi
-                val hasClass = dayHasClass[d]
-                val hasExam = dayHasExam[d]
+                // Tối đa 2 chấm: xanh = có học, đỏ = có thi; ngày tháng khác thì cả hai màu xám
+                val hasClass = cellHasClass[idx]
+                val hasExam = cellHasExam[idx]
                 views.setViewVisibility(dotClassId, if (hasClass) View.VISIBLE else View.GONE)
                 views.setViewVisibility(dotExamId, if (hasExam) View.VISIBLE else View.GONE)
-                views.setInt(dotClassId, "setColorFilter", palette.acc)
-                views.setInt(dotExamId, "setColorFilter", palette.exam)
+                views.setInt(dotClassId, "setColorFilter", if (isOtherMonth) otherDot else palette.acc)
+                views.setInt(dotExamId, "setColorFilter", if (isOtherMonth) otherDot else palette.exam)
                 views.setViewVisibility(dotId, if (hasClass || hasExam) View.VISIBLE else View.GONE)
+                // Tháng 6 hàng: bỏ khoảng giữa số và chấm cho vừa chiều cao
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    views.setViewLayoutMargin(dotId, RemoteViews.MARGIN_TOP, if (weeks >= 6) 0f else 1f, TypedValue.COMPLEX_UNIT_DIP)
+                }
 
-                val dateIsoStr = String.format(Locale.US, "%04d-%02d-%02d", targetYear, targetMonth, d)
+                val dateIsoStr = String.format(Locale.US, "%04d-%02d-%02d", y, m, d)
                 val dayIntent = Intent(Intent.ACTION_VIEW, Uri.parse("tramkien://schedule?date=$dateIsoStr")).apply {
                     setClass(context, MainActivity::class.java)
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 }
                 val dayPending = PendingIntent.getActivity(
                     context,
-                    (appWidgetId * 100) + d,
+                    (appWidgetId * 100) + idx,
                     dayIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
@@ -350,25 +368,24 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
 
                 var rows: List<SessionData> = emptyList()
                 var moreText: String? = null
-                var extraLines = 0 // số dòng phụ: "✓ đã xong", nhãn ngày, "+N môn"
+                var listedDay: List<SessionData> = emptyList()
                 if (remaining.isNotEmpty()) {
                     if (past.isNotEmpty()) {
                         views.setTextViewText(R.id.today_past_line, "✓ ${subjectCount(past)} môn đã xong")
                         views.setTextColor(R.id.today_past_line, palette.t3)
                         views.setViewVisibility(R.id.today_past_line, View.VISIBLE)
-                        extraLines++
                     }
                     val base = if (past.isEmpty()) 5 else 4
                     rows = if (remaining.size > base) {
                         WidgetPalette.pickVisible(remaining, base - 1, { it.kind == "exam" }, { it.startMs })
                     } else remaining
                     moreText = WidgetPalette.moreLabel(remaining.size - rows.size, remaining.last().endMs, timeFormat)
+                    listedDay = today
                 } else {
                     if (today.isNotEmpty()) {
                         views.setTextViewText(R.id.today_done_line, "✓ Xong ${subjectCount(today)} môn hôm nay")
                         views.setTextColor(R.id.today_done_line, palette.ok)
                         views.setViewVisibility(R.id.today_done_line, View.VISIBLE)
-                        extraLines++
                     }
                     for (offset in 1..7) {
                         val start = todayStartMs + offset * dayMs
@@ -379,7 +396,7 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.today_section_label, if (offset == 1) "Ngày mai · $wk $ddMm" else "$wk $ddMm")
                         views.setTextColor(R.id.today_section_label, palette.t3)
                         views.setViewVisibility(R.id.today_section_label, View.VISIBLE)
-                        extraLines++
+                        listedDay = list
                         rows = if (list.size > 4) {
                             WidgetPalette.pickVisible(list, 3, { it.kind == "exam" }, { it.startMs })
                         } else list
@@ -401,10 +418,8 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                 } else {
                     views.setViewVisibility(R.id.today_empty_container, View.GONE)
                     views.setViewVisibility(R.id.today_cards_container, View.VISIBLE)
-                    // Ít lịch thì hiện tên đầy đủ (tối đa 2 dòng, dài hơn thì "…"):
-                    // ≤ 3 môn và không có cùng lúc từ 2 dòng phụ trở lên
-                    if (moreText != null) extraLines++
-                    val useFullNames = rows.isNotEmpty() && rows.size <= 3 && extraLines <= 1
+                    // Ngày đang liệt kê có ≤ 2 môn: tên đầy đủ (tối đa 2 dòng); > 2 môn: viết tắt toàn bộ
+                    val useFullNames = listedDay.isNotEmpty() && listedDay.size <= 2
                     for ((i, rowId) in rowIds.withIndex()) {
                         val s = rows.getOrNull(i)
                         if (s == null) {
@@ -453,7 +468,7 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextColor(id("_time"), if (state == WidgetPalette.RowState.NOW) palette.acc else palette.t1)
 
             val short = if (session.shortName.trim().isNotEmpty()) session.shortName.trim() else session.subject.trim()
-            val name = if (fullName) truncatePreserveSuffix(session.subject.trim(), 48) else truncatePreserveSuffix(short, 24)
+            val name = if (fullName) truncatePreserveSuffix(session.subject.trim(), 48) else session.abbr.trim().ifEmpty { short }
             views.setTextViewText(id("_name"), name)
             views.setTextColor(id("_name"), palette.t1)
             palette.bindExamTag(views, id("_tag"), isExam)
@@ -570,7 +585,8 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                         teacher = if (item.isNull("teacher")) null else item.optString("teacher"),
                         seat = if (item.isNull("seat")) null else item.optString("seat"),
                         color = item.optInt("color", 0),
-                        endEstimated = item.optBoolean("endEstimated", false)
+                        endEstimated = item.optBoolean("endEstimated", false),
+                        abbr = item.optString("abbr", "")
                     )
                 )
             }

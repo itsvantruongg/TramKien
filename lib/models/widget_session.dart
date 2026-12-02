@@ -37,6 +37,10 @@ class Session {
   final SessionKind kind;
   final String subjectName;
   final String shortName;
+
+  /// Tên viết tắt toàn bộ cho widget khi ngày có > 2 môn (ví dụ "Hệ điều hành" → "HĐH");
+  /// rỗng thì dùng [shortName]
+  final String abbr;
   final DateTime start;
   final DateTime end;
   final String room;
@@ -50,6 +54,7 @@ class Session {
     required this.kind,
     required this.subjectName,
     required this.shortName,
+    this.abbr = '',
     required this.start,
     required this.end,
     required this.room,
@@ -101,6 +106,7 @@ class Session {
         'kind': kind.value,
         'subject': subjectName,
         'short': shortName,
+        'abbr': abbr.isEmpty ? shortName : abbr,
         'startMs': startMs,
         'endMs': endMs,
         'room': room,
@@ -126,6 +132,7 @@ class Session {
       subjectName: (json['subject'] ?? json['subjectName'] ?? '').toString(),
       shortName: (json['short'] ?? json['shortName'] ?? json['subject'] ?? '')
           .toString(),
+      abbr: (json['abbr'] ?? '').toString(),
       start: DateTime.fromMillisecondsSinceEpoch(startMs, isUtc: true),
       end: DateTime.fromMillisecondsSinceEpoch(endMs, isUtc: true),
       room: (json['room'] ?? '').toString(),
@@ -143,6 +150,7 @@ class Session {
     SessionKind? kind,
     String? subjectName,
     String? shortName,
+    String? abbr,
     DateTime? start,
     DateTime? end,
     String? room,
@@ -156,6 +164,7 @@ class Session {
       kind: kind ?? this.kind,
       subjectName: subjectName ?? this.subjectName,
       shortName: shortName ?? this.shortName,
+      abbr: abbr ?? this.abbr,
       start: start ?? this.start,
       end: end ?? this.end,
       room: room ?? this.room,

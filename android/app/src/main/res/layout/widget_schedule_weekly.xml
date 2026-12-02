@@ -45,6 +45,7 @@
 
             <!-- Col 0: T2 -->
             <LinearLayout
+                android:id="@+id/col_day_cell_0"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -95,6 +96,7 @@
 
             <!-- Col 1: T3 -->
             <LinearLayout
+                android:id="@+id/col_day_cell_1"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -145,6 +147,7 @@
 
             <!-- Col 2: T4 -->
             <LinearLayout
+                android:id="@+id/col_day_cell_2"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -195,6 +198,7 @@
 
             <!-- Col 3: T5 -->
             <LinearLayout
+                android:id="@+id/col_day_cell_3"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -245,6 +249,7 @@
 
             <!-- Col 4: T6 -->
             <LinearLayout
+                android:id="@+id/col_day_cell_4"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -295,6 +300,7 @@
 
             <!-- Col 5: T7 -->
             <LinearLayout
+                android:id="@+id/col_day_cell_5"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -345,6 +351,7 @@
 
             <!-- Col 6: CN -->
             <LinearLayout
+                android:id="@+id/col_day_cell_6"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"

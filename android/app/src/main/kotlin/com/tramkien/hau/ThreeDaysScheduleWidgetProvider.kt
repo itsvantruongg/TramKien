@@ -14,6 +14,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -103,7 +104,9 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
             val teacher: String?,
             val seat: String?,
             val color: Int,
-            val endEstimated: Boolean
+            val endEstimated: Boolean,
+            /** Tên viết tắt toàn bộ (Dart sinh), dùng khi ngày có > 2 môn */
+            val abbr: String = ""
         )
 
         fun isSystemDarkMode(context: Context): Boolean {
@@ -183,6 +186,9 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                 // Dòng thời gian, đồng bộ iOS: tối đa 3 môn/cột, ưu tiên ca thi,
                 // "+N môn · đến 19h15" khi bị ẩn, hôm nay không có nhãn số môn.
                 val palette = WidgetPalette(isDark)
+                // Tỷ lệ theo bề ngang widget (mốc 338dp), giới hạn 0.9 – 1.1
+                val k = widthScale(appWidgetManager, appWidgetId)
+                applyScale(context, views, k)
                 val colContainers = intArrayOf(R.id.col_1_container, R.id.col_2_container, R.id.col_3_container)
                 val colTitles = intArrayOf(R.id.col_1_title, R.id.col_2_title, R.id.col_3_title)
                 val colBadges = intArrayOf(R.id.col_1_badge, R.id.col_2_badge, R.id.col_3_badge)
@@ -200,6 +206,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                 }.timeInMillis
                 val sorted = allSessions.sortedBy { it.startMs }
 
+                val scale = k
                 for (colIdx in 0..2) {
                     val c = colIdx + 1
                     val dayStartMs = todayStartMs + colIdx * dayMs
@@ -259,7 +266,8 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                     } else {
                         WidgetPalette.pickVisible(pool, maxRows, { it.kind == "exam" }, { it.startMs })
                     }
-                    val compact = visible.size > 2
+                    // Ngày ≤ 2 môn (cả ngày): tên đầy đủ tối đa 2 dòng; > 2 môn: viết tắt toàn bộ
+                    val compact = daySessions.size > 2
 
                     for (k in 1..maxRows) {
                         val rowId = context.resources.getIdentifier("col_${c}_card_${k}", "id", context.packageName)
@@ -273,7 +281,8 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                             compact = compact,
                             isFirst = k == 1,
                             isLast = k == visible.size,
-                            appWidgetId = appWidgetId
+                            appWidgetId = appWidgetId,
+                            scale = scale
                         )
                         views.setViewVisibility(rowId, View.VISIBLE)
                     }
@@ -297,6 +306,29 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
             scheduleNextAlarm(context, allSessions)
         }
 
+        /** Hệ số tỷ lệ theo bề ngang thật của widget so với mốc 338dp, giới hạn 0.9 – 1.1 */
+        private fun widthScale(appWidgetManager: AppWidgetManager, appWidgetId: Int): Float {
+            val w = appWidgetManager.getAppWidgetOptions(appWidgetId)
+                ?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+            return if (w <= 0) 1f else (w / 338f).coerceIn(0.9f, 1.1f)
+        }
+
+        /** Cỡ chữ tiêu đề cột, lề và khoảng cách giữa cột nhân theo hệ số [k] */
+        private fun applyScale(context: Context, views: RemoteViews, k: Float) {
+            fun px(dp: Float) = (dp * context.resources.displayMetrics.density).toInt()
+            views.setViewPadding(R.id.widget_root, px(8f * k), px(10f * k), px(8f * k), px(10f * k))
+            for (c in 1..3) {
+                fun id(name: String) = context.resources.getIdentifier("col_${c}_$name", "id", context.packageName)
+                views.setTextViewTextSize(id("title"), TypedValue.COMPLEX_UNIT_SP, 11f * k)
+                views.setTextViewTextSize(id("badge"), TypedValue.COMPLEX_UNIT_SP, 9.5f * k)
+                views.setTextViewTextSize(id("empty"), TypedValue.COMPLEX_UNIT_SP, 10.5f * k)
+                views.setTextViewTextSize(id("footer"), TypedValue.COMPLEX_UNIT_SP, 9.5f * k)
+                if (c > 1 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    views.setViewLayoutMargin(id("container"), RemoteViews.MARGIN_LEFT, 2f * k, TypedValue.COMPLEX_UNIT_DIP)
+                }
+            }
+        }
+
         private fun bindTimelineRow(
             context: Context,
             views: RemoteViews,
@@ -309,9 +341,13 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
             compact: Boolean,
             isFirst: Boolean,
             isLast: Boolean,
-            appWidgetId: Int
+            appWidgetId: Int,
+            scale: Float
         ) {
             fun id(suffix: String) = context.resources.getIdentifier("col_${col}_card_${row}$suffix", "id", context.packageName)
+            views.setTextViewTextSize(id("_time_room"), TypedValue.COMPLEX_UNIT_SP, 11f * scale)
+            views.setTextViewTextSize(id("_title"), TypedValue.COMPLEX_UNIT_SP, 11f * scale)
+            views.setTextViewTextSize(id("_tag"), TypedValue.COMPLEX_UNIT_SP, 8.5f * scale)
             val isExam = session.kind == "exam"
             val state = WidgetPalette.rowState(session.startMs, session.endMs, nowMs)
 
@@ -341,8 +377,9 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(id("_time_room"), palette.timeRoom(startStr, simplifyRoom(session.room), state))
 
             val name = if (compact) {
-                val short = if (session.shortName.trim().isNotEmpty()) session.shortName.trim() else session.subject.trim()
-                truncatePreserveSuffix(short, 24)
+                session.abbr.trim().ifEmpty {
+                    if (session.shortName.trim().isNotEmpty()) session.shortName.trim() else session.subject.trim()
+                }
             } else {
                 truncatePreserveSuffix(session.subject.trim().ifEmpty { session.shortName.trim() }, 48)
             }
@@ -471,7 +508,8 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                         teacher = teacher,
                         seat = seat,
                         color = color,
-                        endEstimated = endEstimated
+                        endEstimated = endEstimated,
+                        abbr = item.optString("abbr", "")
                     )
                 )
             }
