@@ -2409,15 +2409,23 @@ struct ThreeDays4x2SwiftUIView: View {
                                 )
                                 .padding(.top, 3 * k)
                                 VStack(alignment: .leading, spacing: 1 * k) {
-                                    // Giờ và phòng không bao giờ bị "…": cả dòng tự thu nhỏ khi thiếu chỗ
-                                    (Text(r.timeStr)
-                                        .font(.system(size: 11 * k, weight: .semibold).monospacedDigit())
-                                        .foregroundColor(r.state == .now ? p.acc : (r.state == .past ? p.t3 : p.t1))
-                                     + Text(r.roomStr.isEmpty ? "" : " " + r.roomStr)
-                                        .font(.system(size: 11 * k))
-                                        .foregroundColor(r.state == .past ? p.t3 : p.t2))
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.85)
+                                    // Giờ góc trái, phòng góc phải, cùng một dòng;
+                                    // không bao giờ bị "…": thiếu chỗ thì chữ tự thu nhỏ
+                                    HStack(spacing: 3 * k) {
+                                        Text(r.timeStr)
+                                            .font(.system(size: 11 * k, weight: .semibold).monospacedDigit())
+                                            .foregroundColor(r.state == .now ? p.acc : (r.state == .past ? p.t3 : p.t1))
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.85)
+                                        Spacer(minLength: 0)
+                                        if !r.roomStr.isEmpty {
+                                            Text(r.roomStr)
+                                                .font(.system(size: 11 * k))
+                                                .foregroundColor(r.state == .past ? p.t3 : p.t2)
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.85)
+                                        }
+                                    }
                                     HStack(alignment: .firstTextBaseline, spacing: 3 * k) {
                                         if r.isExam {
                                             WidgetExamTag(palette: p, scale: k)

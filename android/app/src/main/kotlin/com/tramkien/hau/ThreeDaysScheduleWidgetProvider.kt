@@ -346,6 +346,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
         ) {
             fun id(suffix: String) = context.resources.getIdentifier("col_${col}_card_${row}$suffix", "id", context.packageName)
             views.setTextViewTextSize(id("_time_room"), TypedValue.COMPLEX_UNIT_SP, 11f * scale)
+            views.setTextViewTextSize(id("_room"), TypedValue.COMPLEX_UNIT_SP, 11f * scale)
             views.setTextViewTextSize(id("_title"), TypedValue.COMPLEX_UNIT_SP, 11f * scale)
             views.setTextViewTextSize(id("_tag"), TypedValue.COMPLEX_UNIT_SP, 8.5f * scale)
             val isExam = session.kind == "exam"
@@ -374,7 +375,12 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
             views.setViewVisibility(id("_line_bottom"), if (isLast) View.GONE else View.VISIBLE)
 
             val startStr = timeFormat.format(Date(session.startMs))
-            views.setTextViewText(id("_time_room"), palette.timeRoom(startStr, simplifyRoom(session.room), state))
+            // Giờ góc trái, phòng góc phải
+            views.setTextViewText(id("_time_room"), palette.timeRoom(startStr, "", state))
+            val room = simplifyRoom(session.room)
+            views.setTextViewText(id("_room"), room)
+            views.setTextColor(id("_room"), if (state == WidgetPalette.RowState.PAST) palette.t3 else palette.t2)
+            views.setViewVisibility(id("_room"), if (room.isEmpty()) View.GONE else View.VISIBLE)
 
             val name = if (compact) {
                 session.abbr.trim().ifEmpty {
