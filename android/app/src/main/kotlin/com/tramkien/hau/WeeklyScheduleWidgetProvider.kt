@@ -188,6 +188,7 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
                 val content = file.readText(Charsets.UTF_8)
                 val json = JSONObject(content)
                 if (json.optInt("version", -1) != 1) return null
+                if (!WidgetIds.ownerMatches(context, json)) return null
                 val genAt = json.optLong("generatedAt", 0L)
                 val maxAgeMs = 180L * 24 * 60 * 60 * 1000
                 if (genAt > 0 && (System.currentTimeMillis() - genAt > maxAgeMs)) return null
@@ -807,25 +808,39 @@ class WeeklyRemoteViewsFactory(
                 rv.setTextViewText(R.id.item_session_title, item.displayTitle)
                 rv.setTextViewText(R.id.item_session_room, item.roomStr)
 
-                // Cài đặt màu vạch và chữ bằng Resource ID động
+                // Dòng thời gian: điểm rỗng viền màu môn (sắp tới), đặc màu nhấn (đang học), đặc xám (đã qua)
+                val nowMs = System.currentTimeMillis()
+                val isNow = item.session.startMs <= nowMs && nowMs < item.session.endMs
+                val tl = WidgetPalette(isDark)
+                val markerColor = when {
+                    isNow -> tl.acc
+                    item.isPast -> if (isDark) Color.parseColor("#444441") else Color.parseColor("#D3D1C7")
+                    item.isExam -> Color.parseColor("#EF4444")
+                    else -> (if (isDark) subjectColorsDark else subjectColorsLight)[item.colorIndex.coerceIn(0, 7)]
+                }
+                rv.setImageViewResource(R.id.item_marker, if (isNow || item.isPast) R.drawable.widget_tl_dot else R.drawable.widget_tl_ring)
+                rv.setInt(R.id.item_marker, "setColorFilter", markerColor)
+                // Đường nối chỉ giữa các môn liền nhau trong cùng ngày
+                val hasPrev = items.getOrNull(position - 1) is ListItem.SessionRow
+                val hasNext = items.getOrNull(position + 1) is ListItem.SessionRow
+                rv.setInt(R.id.item_line_top, "setBackgroundColor", tl.line)
+                rv.setInt(R.id.item_line_bottom, "setBackgroundColor", tl.line)
+                rv.setViewVisibility(R.id.item_line_top, if (hasPrev) View.VISIBLE else View.INVISIBLE)
+                rv.setViewVisibility(R.id.item_line_bottom, if (hasNext) View.VISIBLE else View.INVISIBLE)
+
+                // Cài đặt màu chữ bằng Resource ID động
                 if (item.isPast) {
-                    // Môn đã kết thúc: thanh màu xám, toàn hàng chuyển màu mờ
-                    val grayBar = if (isDark) Color.parseColor("#444441") else Color.parseColor("#D3D1C7")
-                    rv.setInt(R.id.item_color_bar, "setColorFilter", grayBar)
+                    // Môn đã kết thúc: toàn hàng chuyển màu mờ
                     WeeklyScheduleWidgetProvider.setViewTextColorRes(rv, R.id.item_session_time, R.color.widget_text_dimmed, context)
                     WeeklyScheduleWidgetProvider.setViewTextColorRes(rv, R.id.item_session_title, R.color.widget_text_dimmed, context)
                     WeeklyScheduleWidgetProvider.setViewTextColorRes(rv, R.id.item_session_room, R.color.widget_text_dimmed, context)
                 } else if (item.isExam) {
-                    // Môn thi chưa kết thúc: Vạch màu đỏ, chữ đỏ
-                    rv.setInt(R.id.item_color_bar, "setColorFilter", Color.parseColor("#EF4444"))
+                    // Môn thi chưa kết thúc: chữ đỏ
                     WeeklyScheduleWidgetProvider.setViewTextColorRes(rv, R.id.item_session_time, R.color.widget_text_secondary, context)
                     WeeklyScheduleWidgetProvider.setViewTextColorRes(rv, R.id.item_session_title, R.color.widget_exam_text, context)
                     WeeklyScheduleWidgetProvider.setViewTextColorRes(rv, R.id.item_session_room, R.color.widget_text_secondary, context)
                 } else {
-                    // Môn học thường chưa kết thúc: Vạch màu theo colorIndex, reset màu text chống tái sử dụng view rác
-                    val palette = if (isDark) subjectColorsDark else subjectColorsLight
-                    val safeIdx = item.colorIndex.coerceIn(0, 7)
-                    rv.setInt(R.id.item_color_bar, "setColorFilter", palette[safeIdx])
+                    // Môn học thường chưa kết thúc: reset màu text chống tái sử dụng view rác
                     WeeklyScheduleWidgetProvider.setViewTextColorRes(rv, R.id.item_session_title, R.color.widget_text_primary, context)
                     WeeklyScheduleWidgetProvider.setViewTextColorRes(rv, R.id.item_session_time, R.color.widget_text_secondary, context)
                     WeeklyScheduleWidgetProvider.setViewTextColorRes(rv, R.id.item_session_room, R.color.widget_text_secondary, context)

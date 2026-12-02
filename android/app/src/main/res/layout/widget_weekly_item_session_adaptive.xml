@@ -6,12 +6,36 @@
     android:orientation="horizontal"
     android:gravity="center_vertical">
 
-    <ImageView
-        android:id="@+id/item_color_bar"
-        android:layout_width="3.5dp"
-        android:layout_height="20dp"
-        android:layout_marginEnd="8dp"
-        android:src="@drawable/widget_weekly_bar_rounded" />
+    <!-- Dòng thời gian: đường nối trên/dưới (ẩn ở môn đầu/cuối của ngày) + điểm đánh dấu -->
+    <FrameLayout
+        android:layout_width="8dp"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="8dp">
+
+        <ImageView
+            android:id="@+id/item_line_top"
+            android:layout_width="1.5dp"
+            android:layout_height="14dp"
+            android:layout_gravity="top|center_horizontal"
+            android:background="@color/widget_border"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/item_line_bottom"
+            android:layout_width="1.5dp"
+            android:layout_height="14dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:background="@color/widget_border"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/item_marker"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:layout_gravity="center"
+            android:background="@drawable/widget_tl_fill"
+            android:src="@drawable/widget_tl_ring" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/item_session_time"

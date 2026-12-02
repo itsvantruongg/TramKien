@@ -475,6 +475,7 @@ class SingleDay2x2ScheduleWidgetProvider : AppWidgetProvider() {
                 } ?: return null
                 val obj = JSONObject(jsonStr)
                 if (obj.optInt("version", 0) != 1) return null
+                if (!WidgetIds.ownerMatches(context, obj)) return null
                 val genAt = obj.optLong("generatedAt", 0L)
                 val maxAgeMs = 180L * 24 * 60 * 60 * 1000
                 if (genAt > 0 && (System.currentTimeMillis() - genAt > maxAgeMs)) return null

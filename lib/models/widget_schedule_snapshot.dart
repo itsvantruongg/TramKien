@@ -12,12 +12,25 @@ class WidgetScheduleSnapshot {
   final String tz;
   final List<Session> sessions;
 
+  /// Mã sinh viên sở hữu bản chụp; widget chỉ hiện khi trùng tài khoản đang dùng
+  final String? owner;
+
   const WidgetScheduleSnapshot({
     this.version = currentVersion,
     required this.generatedAt,
     this.tz = defaultTimeZone,
     required this.sessions,
+    this.owner,
   });
+
+  /// Bản sao gắn chủ sở hữu [owner]
+  WidgetScheduleSnapshot withOwner(String owner) => WidgetScheduleSnapshot(
+        version: version,
+        generatedAt: generatedAt,
+        tz: tz,
+        sessions: sessions,
+        owner: owner,
+      );
 
   /// Kiểm tra tính hợp lệ của bản chụp
   bool get isValid => version == currentVersion && generatedAt > 0;
@@ -36,6 +49,7 @@ class WidgetScheduleSnapshot {
         'generatedAt': generatedAt,
         'tz': tz,
         'sessions': sessions.map((s) => s.toJson()).toList(),
+        if (owner != null) 'owner': owner,
       };
 
   factory WidgetScheduleSnapshot.fromJson(Map<String, dynamic> json) {
@@ -55,11 +69,14 @@ class WidgetScheduleSnapshot {
         .map(Session.fromJson)
         .toList();
 
+    final owner = json['owner'] as String?;
+
     return WidgetScheduleSnapshot(
       version: version,
       generatedAt: genAt,
       tz: tz,
       sessions: sessions,
+      owner: (owner == null || owner.isEmpty) ? null : owner,
     );
   }
 

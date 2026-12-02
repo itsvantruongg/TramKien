@@ -114,6 +114,8 @@ struct SnapshotPayload: Codable {
     let generatedAt: Int64
     let tz: String?
     let sessions: [SnapshotSessionPayload]
+    /// Mã sinh viên sở hữu snapshot; widget chỉ hiện khi trùng tài khoản đang dùng
+    var owner: String? = nil
 }
 
 struct Today2x2ViewModel {
@@ -240,6 +242,8 @@ struct MonthToday4x2ViewModel {
     /// "+2 môn · đến 19h15"
     let moreLabel: String?
     let emptyText: String?
+    /// 2 = ít lịch: tên đầy đủ tối đa 2 dòng; 1 = tên viết tắt một dòng
+    var nameLines: Int = 1
 
     static func placeholder() -> MonthToday4x2ViewModel {
         MonthToday4x2ViewModel(
@@ -331,6 +335,9 @@ func readSnapshotFromAppGroup() -> SnapshotPayload? {
 
     // 1. Ưu tiên đọc trực tiếp chuỗi JSON từ UserDefaults (chuẩn HomeWidget)
     let sharedDefaults = UserDefaults(suiteName: appGroupId)
+    // Chỉ nhận snapshot của tài khoản đang đăng nhập (app ghi khoá này lúc đăng nhập, xoá lúc đăng xuất)
+    let activeOwner = sharedDefaults?.string(forKey: "widget_active_owner") ?? ""
+    func ownedByActive(_ p: SnapshotPayload) -> Bool { !activeOwner.isEmpty && p.owner == activeOwner }
     let candidateKeys = [
         "widget_schedule_snapshot",
         "flutter.widget_schedule_snapshot"
@@ -339,7 +346,7 @@ func readSnapshotFromAppGroup() -> SnapshotPayload? {
         if let jsonStr = sharedDefaults?.string(forKey: key) ?? UserDefaults.standard.string(forKey: key),
            let data = jsonStr.data(using: .utf8),
            let payload = try? JSONDecoder().decode(SnapshotPayload.self, from: data),
-           payload.version == 1 {
+           payload.version == 1, ownedByActive(payload) {
             if payload.generatedAt <= 0 || (nowMs - payload.generatedAt <= maxAgeMs) {
                 return payload
             }
@@ -351,7 +358,7 @@ func readSnapshotFromAppGroup() -> SnapshotPayload? {
         let fileUrl = containerUrl.appendingPathComponent("widget_schedule_snapshot.json")
         if let data = try? Data(contentsOf: fileUrl),
            let payload = try? JSONDecoder().decode(SnapshotPayload.self, from: data),
-           payload.version == 1 {
+           payload.version == 1, ownedByActive(payload) {
             if payload.generatedAt <= 0 || (nowMs - payload.generatedAt <= maxAgeMs) {
                 return payload
             }
@@ -714,11 +721,13 @@ func evaluateMonthToday4x2(snapshot: SnapshotPayload?, at date: Date, monthOffse
     let remaining = today.filter { $0.endMs > nowMs }
     let past = today.filter { $0.endMs <= nowMs }
 
-    func row(_ s: SnapshotSessionPayload) -> MonthTodayCardItemPayload {
+    func row(_ s: SnapshotSessionPayload, full: Bool) -> MonthTodayCardItemPayload {
         MonthTodayCardItemPayload(
             id: s.id,
             timeStr: WeeklyFormatters.time.string(from: Date(timeIntervalSince1970: Double(s.startMs) / 1000.0)),
-            name: truncatePreserveSuffixSwift(lockShortNameForWidget(s), maxLength: 24),
+            name: full
+                ? truncatePreserveSuffixSwift(s.subject.trimmingCharacters(in: .whitespacesAndNewlines), maxLength: 48)
+                : truncatePreserveSuffixSwift(lockShortNameForWidget(s), maxLength: 24),
             roomStr: simplifyRoomSwift(s.room),
             isExam: s.kind == "exam",
             state: widgetRowState(s, nowMs: nowMs),
@@ -731,6 +740,7 @@ func evaluateMonthToday4x2(snapshot: SnapshotPayload?, at date: Date, monthOffse
     var doneLine: String? = nil
     var sectionLabel: String? = nil
     var rows: [MonthTodayCardItemPayload] = []
+    var visibleSessions: [SnapshotSessionPayload] = []
     var moreLabel: String? = nil
     var emptyText: String? = nil
 
@@ -738,7 +748,7 @@ func evaluateMonthToday4x2(snapshot: SnapshotPayload?, at date: Date, monthOffse
         if !past.isEmpty { pastLine = "✓ \(widgetSubjectCount(past)) môn đã xong" }
         let base = past.isEmpty ? 5 : 4
         let visible = remaining.count > base ? widgetPickVisible(remaining, max: base - 1) : remaining
-        rows = visible.map(row)
+        visibleSessions = visible
         moreLabel = widgetMoreLabel(hidden: remaining.count - visible.count, dayEndMs: remaining.last?.endMs ?? 0)
     } else {
         if !today.isEmpty { doneLine = "✓ Xong \(widgetSubjectCount(today)) môn hôm nay" }
@@ -752,13 +762,19 @@ func evaluateMonthToday4x2(snapshot: SnapshotPayload?, at date: Date, monthOffse
             let ddmm = WeeklyFormatters.dayMonth.string(from: dayDate)
             sectionLabel = offset == 1 ? "Ngày mai · \(wk) \(ddmm)" : "\(wk) \(ddmm)"
             let visible = list.count > 4 ? widgetPickVisible(list, max: 3) : list
-            rows = visible.map(row)
+            visibleSessions = visible
             moreLabel = widgetMoreLabel(hidden: list.count - visible.count, dayEndMs: list.last?.endMs ?? 0)
             found = true
             break
         }
         if !found { emptyText = today.isEmpty ? "Không có lịch 7 ngày tới" : "Không có lịch sắp tới" }
     }
+
+    // Ít lịch thì hiện tên đầy đủ (tối đa 2 dòng, dài hơn thì "…"):
+    // ≤ 3 môn và không có cùng lúc từ 2 dòng phụ trở lên ("✓ đã xong", nhãn ngày, "+N môn")
+    let extraLines = [pastLine, doneLine, sectionLabel, moreLabel].compactMap { $0 }.count
+    let useFullNames = !visibleSessions.isEmpty && visibleSessions.count <= 3 && extraLines <= 1
+    rows = visibleSessions.map { row($0, full: useFullNames) }
 
     return MonthToday4x2ViewModel(
         monthTitle: monthTitle,
@@ -771,7 +787,8 @@ func evaluateMonthToday4x2(snapshot: SnapshotPayload?, at date: Date, monthOffse
         sectionLabel: sectionLabel,
         rows: rows,
         moreLabel: moreLabel,
-        emptyText: emptyText
+        emptyText: emptyText,
+        nameLines: useFullNames ? 2 : 1
     )
 }
 
@@ -887,6 +904,8 @@ struct WeeklySessionRowPayload: Identifiable {
     let isToday: Bool
     let colorIndex: Int
     let deepLink: String
+    /// Đang học/thi: chấm timeline đặc màu nhấn
+    var isNow: Bool = false
 }
 
 struct WeeklyDayGroupPayload: Identifiable {
@@ -1108,7 +1127,8 @@ func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: In
                 isPast: s.endMs <= nowMs,
                 isToday: isToday,
                 colorIndex: s.color,
-                deepLink: "tramkien://schedule?date=\(dateIso)&sessionId=\(s.id)"
+                deepLink: "tramkien://schedule?date=\(dateIso)&sessionId=\(s.id)",
+                isNow: s.startMs <= nowMs && nowMs < s.endMs
             )
         }
 
@@ -1639,6 +1659,27 @@ struct ScheduleTimelineProvider: TimelineProvider {
                 }
             }
 
+            // 2x2 và màn khoá: trong lúc đang có ca, vẽ lại mỗi 5 phút (trong 24 giờ tới)
+            // để thanh tiến độ / vòng tròn và "còn N phút" chạy theo thời gian
+            let needsProgressTicks = context.family == .systemSmall ||
+                context.family == .accessoryRectangular ||
+                context.family == .accessoryCircular ||
+                context.family == .accessoryInline
+            if needsProgressTicks {
+                let tickInterval: TimeInterval = 5 * 60
+                let horizon = now.addingTimeInterval(24 * 3600)
+                for s in snapshot.sessions {
+                    let sStart = Date(timeIntervalSince1970: Double(s.startMs) / 1000.0)
+                    let sEnd = Date(timeIntervalSince1970: Double(s.endMs) / 1000.0)
+                    guard sEnd > now, sStart < horizon else { continue }
+                    var tick = sStart.addingTimeInterval(tickInterval)
+                    while tick < sEnd && tick < horizon {
+                        if tick > now { candidateDates.append(tick) }
+                        tick = tick.addingTimeInterval(tickInterval)
+                    }
+                }
+            }
+
             let dayAfterThird = calendar.date(byAdding: .day, value: 3, to: now) ?? now.addingTimeInterval(3 * 86400)
             let reloadDate = calendar.startOfDay(for: dayAfterThird)
             candidateDates.append(reloadDate)
@@ -2068,11 +2109,16 @@ struct MonthToday4x2SwiftUIView: View {
     var body: some View {
         let p = WidgetPalette(dark: colorScheme == .dark)
         let weeks = max(1, viewModel.cells.count / 7)
-        let rowHeight: CGFloat = weeks >= 6 ? 18.5 : 20
+        // Tháng 6 tuần: thu vòng "hôm nay" và chấm cho vừa chiều cao
+        let dense = weeks >= 6
+        let dayCircle: CGFloat = dense ? 14 : 16
+        let dotSize: CGFloat = dense ? 3.5 : 4
+        let dotGap: CGFloat = dense ? 0 : 1
 
+        GeometryReader { geo in
         HStack(alignment: .top, spacing: 10) {
-            // Lưới tháng
-            VStack(spacing: 1) {
+            // Lưới tháng: 45% bề ngang, các hàng tuần chia đều chiều cao
+            VStack(spacing: 0) {
                 Text(viewModel.monthTitle)
                     .font(.system(size: 11.5, weight: .bold))
                     .foregroundColor(p.t1)
@@ -2086,13 +2132,14 @@ struct MonthToday4x2SwiftUIView: View {
                             .frame(maxWidth: .infinity)
                     }
                 }
+                .padding(.bottom, 1)
                 ForEach(0..<weeks, id: \.self) { w in
                     HStack(spacing: 0) {
                         ForEach(0..<7, id: \.self) { i in
                             let idx = w * 7 + i
                             if idx < viewModel.cells.count, let cell = viewModel.cells[idx] {
                                 Link(destination: URL(string: cell.deepLink) ?? URL(string: "tramkien://schedule")!) {
-                                    VStack(spacing: 1) {
+                                    VStack(spacing: dotGap) {
                                         ZStack {
                                             if cell.isToday {
                                                 Circle().fill(p.acc)
@@ -2102,31 +2149,31 @@ struct MonthToday4x2SwiftUIView: View {
                                                 .monospacedDigit()
                                                 .foregroundColor(cell.isToday ? p.bg : (i == 6 ? p.t3 : p.t1))
                                         }
-                                        .frame(width: 16, height: 16)
+                                        .frame(width: dayCircle, height: dayCircle)
                                         // Tối đa 2 chấm: xanh = có học, đỏ = có thi
                                         HStack(spacing: 1.5) {
                                             if cell.hasClasses {
-                                                Circle().fill(p.acc).frame(width: 4, height: 4)
+                                                Circle().fill(p.acc).frame(width: dotSize, height: dotSize)
                                             }
                                             if cell.hasExam {
-                                                Circle().fill(p.exam).frame(width: 4, height: 4)
+                                                Circle().fill(p.exam).frame(width: dotSize, height: dotSize)
                                             }
                                         }
-                                        .frame(height: 4)
+                                        .frame(height: dotSize)
                                     }
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: rowHeight, alignment: .top)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 }
                             } else {
                                 Color.clear
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: rowHeight)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                             }
                         }
                     }
+                    .frame(maxHeight: .infinity)
                 }
             }
-            .frame(width: 140)
+            .frame(width: (geo.size.width - 10) * 0.45)
+            .frame(maxHeight: .infinity, alignment: .top)
 
             // Hôm nay
             VStack(alignment: .leading, spacing: 5) {
@@ -2176,10 +2223,11 @@ struct MonthToday4x2SwiftUIView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         ForEach(viewModel.rows) { r in
                             Link(destination: URL(string: r.deepLink) ?? URL(string: "tramkien://schedule")!) {
-                                HStack(spacing: 5) {
+                                HStack(alignment: viewModel.nameLines > 1 ? .top : .center, spacing: 5) {
                                     Circle()
                                         .fill(r.state == .past ? p.line : (r.isExam ? p.exam : p.subject(r.colorIndex)))
                                         .frame(width: 6, height: 6)
+                                        .padding(.top, viewModel.nameLines > 1 ? 4.5 : 0)
                                     Text(r.timeStr)
                                         .font(.system(size: 11, weight: .semibold))
                                         .monospacedDigit()
@@ -2191,7 +2239,8 @@ struct MonthToday4x2SwiftUIView: View {
                                     Text(r.name)
                                         .font(.system(size: 10.5, weight: r.state == .now ? .semibold : .medium))
                                         .foregroundColor(p.t1)
-                                        .lineLimit(1)
+                                        .lineLimit(viewModel.nameLines)
+                                        .padding(.top, viewModel.nameLines > 1 ? 0.5 : 0)
                                         .layoutPriority(1)
                                     Spacer(minLength: 4)
                                     if !r.roomStr.isEmpty {
@@ -2214,6 +2263,7 @@ struct MonthToday4x2SwiftUIView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -2247,7 +2297,7 @@ struct ThreeDays4x2SwiftUIView: View {
                 }
                 .frame(maxWidth: .infinity)
             } else {
-                HStack(alignment: .top, spacing: 8) {
+                HStack(alignment: .top, spacing: 6) {
                     ForEach(viewModel.columns) { col in
                         VStack(alignment: .leading, spacing: 5) {
                             HStack(alignment: .firstTextBaseline, spacing: 3) {
@@ -2276,7 +2326,7 @@ struct ThreeDays4x2SwiftUIView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     ForEach(col.rows) { r in
                                         Link(destination: URL(string: r.deepLink) ?? URL(string: "tramkien://schedule")!) {
-                                            HStack(alignment: .top, spacing: 6) {
+                                            HStack(alignment: .top, spacing: 5) {
                                                 WidgetTimelineMarker(
                                                     state: r.state,
                                                     color: r.isExam ? p.exam : p.subject(r.colorIndex),
@@ -2284,7 +2334,7 @@ struct ThreeDays4x2SwiftUIView: View {
                                                 )
                                                 .padding(.top, 3)
                                                 VStack(alignment: .leading, spacing: 1) {
-                                                    HStack(spacing: 4) {
+                                                    HStack(spacing: 3) {
                                                         Text(r.timeStr)
                                                             .font(.system(size: 11, weight: .semibold))
                                                             .monospacedDigit()
@@ -2347,7 +2397,7 @@ struct ThreeDays4x2SwiftUIView: View {
                 }
             }
         }
-        .padding(12)
+        .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(p.bg)
         .cornerRadius(20)
@@ -2463,8 +2513,10 @@ struct Weekly4x4SwiftUIView: View {
                 Spacer()
             } else {
                 let isAdaptive = viewModel.isAdaptive
-                VStack(alignment: .leading, spacing: isAdaptive ? 4 : 2) {
-                    ForEach(viewModel.items) { item in
+                let rowSpacing: CGFloat = isAdaptive ? 4 : 2
+                let items = viewModel.items
+                VStack(alignment: .leading, spacing: rowSpacing) {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
                         switch item {
                         case .header(let group):
                             let headerColor: Color = group.isToday ? accentColor : textPrimary
@@ -2494,10 +2546,32 @@ struct Weekly4x4SwiftUIView: View {
                                 }
                             }()
 
+                            // Dòng thời gian: đường nối chỉ giữa các môn liền nhau trong cùng ngày
+                            let hasPrev: Bool = {
+                                if idx > 0, case .session = items[idx - 1] { return true }
+                                return false
+                            }()
+                            let hasNext: Bool = {
+                                if idx + 1 < items.count, case .session = items[idx + 1] { return true }
+                                return false
+                            }()
+                            let lineColor = isDark ? (Color(hex: "#45443F") ?? .gray) : (Color(hex: "#E2E1DC") ?? .gray)
+                            let markerFill: Color = s.isNow ? accentColor : (s.isPast ? barColor : bgColor)
+                            let markerStroke: Color = s.isNow ? accentColor : barColor
+
                             HStack(alignment: .center, spacing: isAdaptive ? 8 : 6) {
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(barColor)
-                                    .frame(width: isAdaptive ? 3.5 : 3, height: isAdaptive ? 20 : 14)
+                                VStack(spacing: 0) {
+                                    Rectangle().fill(hasPrev ? lineColor : Color.clear).frame(width: 1.5).frame(maxHeight: .infinity)
+                                    ZStack {
+                                        Circle().fill(markerFill)
+                                        Circle().strokeBorder(markerStroke, lineWidth: 2)
+                                    }
+                                    .frame(width: 8, height: 8)
+                                    Rectangle().fill(hasNext ? lineColor : Color.clear).frame(width: 1.5).frame(maxHeight: .infinity)
+                                }
+                                // Kéo đường nối qua khoảng cách giữa hai dòng
+                                .padding(.vertical, -rowSpacing / 2)
+                                .frame(width: 8)
 
                                 Text(s.timeStr)
                                     .font(.system(size: isAdaptive ? 12 : 11, weight: .medium))
@@ -2668,6 +2742,8 @@ struct LockScreenRectangularSwiftUIView: View {
                     .lineLimit(1)
             }
         }
+        // Chừa lề phải để chữ không dính vào widget tròn bên cạnh
+        .padding(.trailing, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .widgetAccentable()
         .widgetURL(URL(string: model.deepLinkUrl))
@@ -2686,7 +2762,8 @@ struct LockScreenCircularSwiftUIView: View {
         return 9.5
     }
 
-    private var content: some View {
+    /// Có vòng tiến độ thì khối chữ thu hẹp để nằm gọn trong vòng
+    private func content(maxWidth: CGFloat) -> some View {
         VStack(spacing: 1) {
             if !model.topTime.isEmpty {
                 HStack(spacing: 2) {
@@ -2702,7 +2779,7 @@ struct LockScreenCircularSwiftUIView: View {
             Text(model.name)
                 .font(.system(size: nameSize, weight: .heavy))
                 .lineLimit(2)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
             if !model.bottom.isEmpty {
                 Text(model.bottom)
@@ -2710,7 +2787,7 @@ struct LockScreenCircularSwiftUIView: View {
                     .lineLimit(1)
             }
         }
-        .frame(maxWidth: 52)
+        .frame(maxWidth: maxWidth)
     }
 
     var body: some View {
@@ -2730,13 +2807,13 @@ struct LockScreenCircularSwiftUIView: View {
                 Gauge(value: model.progress, in: 0.0...1.0) {
                     EmptyView()
                 } currentValueLabel: {
-                    content
+                    content(maxWidth: 44)
                 }
                 .gaugeStyle(.accessoryCircularCapacity)
             } else {
                 ZStack {
                     AccessoryWidgetBackground()
-                    content
+                    content(maxWidth: 52)
                 }
             }
         }

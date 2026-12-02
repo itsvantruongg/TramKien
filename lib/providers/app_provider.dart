@@ -293,6 +293,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (error == null) {
         _currentMssv = mssv;
         await DatabaseService.setMssv(mssv);
+        // Widget chỉ hiện lịch của tài khoản vừa đăng nhập
+        await WidgetSnapshotStorage.setActiveOwner(mssv);
         NotificationService.setMssv(mssv);
         await NotificationService.ensureNotifStartTime(mssv);
         gradeProvider.setMssv(mssv);
@@ -398,6 +400,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       final mssvToDelete = _currentMssv;
       HauApiService.logout();
 
+      // Xóa dữ liệu widget TRƯỚC TIÊN để bước sau có lỗi cũng không để lại lịch của tài khoản này
+      await WidgetDataSyncService.clearAllWidgetData();
+
       // Xóa toàn bộ file DB của user này
       await DatabaseService.deleteCurrentUserDb();
 
@@ -436,9 +441,6 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       _isCacheLoaded = false;
       _isSyncingHistory = false;
       _cacheLoadedCompleter = Completer<void>();
-
-      // Xóa data widget ngoài màn hình chính Android
-      await WidgetDataSyncService.clearAllWidgetData();
     } catch (e) {
       _authError = 'Lỗi đăng xuất: $e';
     }
@@ -738,8 +740,14 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       // Tự động kiểm tra bản chụp snapshot, nếu chưa có hoặc rỗng thì lập tức sinh lại
       try {
         const snapshotStorage = WidgetSnapshotStorage();
+        if (_currentMssv.isNotEmpty) {
+          await WidgetSnapshotStorage.setActiveOwner(_currentMssv);
+        }
         final existing = await snapshotStorage.readSnapshot(enforceNotStale: true);
-        if (existing == null || existing.sessions.isEmpty) {
+        // Tạo lại khi chưa có, rỗng, hoặc thuộc tài khoản khác (kể cả snapshot cũ chưa có owner)
+        if (existing == null ||
+            existing.sessions.isEmpty ||
+            existing.owner != _currentMssv) {
           final snapshot = WidgetSnapshotGenerator.generateSnapshot(
             lichHocList: scheduleProvider.lichHoc,
             lichThiList: scheduleProvider.lichThi,

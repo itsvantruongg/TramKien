@@ -11,7 +11,7 @@
     <LinearLayout
         android:id="@+id/month_left_container"
         android:layout_width="0dp"
-        android:layout_weight="0.42"
+        android:layout_weight="0.45"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
@@ -2137,7 +2137,7 @@
     <LinearLayout
         android:id="@+id/today_right_container"
         android:layout_width="0dp"
-        android:layout_weight="0.58"
+        android:layout_weight="0.55"
         android:layout_height="match_parent"
         android:orientation="vertical">
 
@@ -2266,6 +2266,24 @@
                     android:textSize="11sp"
                     android:textStyle="bold" />
                 <TextView
+                    android:id="@+id/today_row_1_tag"
+                    android:layout_width="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_exam_tag_bg_light"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.04"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
+                    android:paddingTop="1dp"
+                    android:paddingBottom="1dp"
+                    android:text="THI"
+                    android:textColor="#B42318"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+                <TextView
                     android:id="@+id/today_row_1_name"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -2313,6 +2331,24 @@
                     android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/today_row_2_tag"
+                    android:layout_width="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_exam_tag_bg_light"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.04"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
+                    android:paddingTop="1dp"
+                    android:paddingBottom="1dp"
+                    android:text="THI"
+                    android:textColor="#B42318"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
                 <TextView
                     android:id="@+id/today_row_2_name"
                     android:layout_width="0dp"
@@ -2362,6 +2398,24 @@
                     android:textSize="11sp"
                     android:textStyle="bold" />
                 <TextView
+                    android:id="@+id/today_row_3_tag"
+                    android:layout_width="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_exam_tag_bg_light"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.04"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
+                    android:paddingTop="1dp"
+                    android:paddingBottom="1dp"
+                    android:text="THI"
+                    android:textColor="#B42318"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+                <TextView
                     android:id="@+id/today_row_3_name"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -2410,6 +2464,24 @@
                     android:textSize="11sp"
                     android:textStyle="bold" />
                 <TextView
+                    android:id="@+id/today_row_4_tag"
+                    android:layout_width="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_exam_tag_bg_light"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.04"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
+                    android:paddingTop="1dp"
+                    android:paddingBottom="1dp"
+                    android:text="THI"
+                    android:textColor="#B42318"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+                <TextView
                     android:id="@+id/today_row_4_name"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -2457,6 +2529,24 @@
                     android:textColor="@color/widget_text_primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/today_row_5_tag"
+                    android:layout_width="wrap_content"
+                    android:layout_marginLeft="5dp"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/widget_exam_tag_bg_light"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.04"
+                    android:paddingLeft="4dp"
+                    android:paddingRight="4dp"
+                    android:paddingTop="1dp"
+                    android:paddingBottom="1dp"
+                    android:text="THI"
+                    android:textColor="#B42318"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
                 <TextView
                     android:id="@+id/today_row_5_name"
                     android:layout_width="0dp"

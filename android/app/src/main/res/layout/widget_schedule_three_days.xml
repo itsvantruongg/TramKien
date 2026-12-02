@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_card_rounded_20dp"
-    android:padding="12dp">
+    android:padding="10dp">
 
     <!-- Trạng thái trống toàn widget (khi chưa có bản chụp / chưa đăng nhập) -->
     <LinearLayout
@@ -136,7 +136,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="6dp"
+                                android:layout_marginLeft="5dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -151,17 +151,44 @@
                                     android:textColor="@color/widget_text_primary"
                                     android:textSize="11sp" />
 
-                                <TextView
-                                    android:id="@+id/col_1_card_1_title"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
-                                    android:ellipsize="end"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="2"
-                                    android:textColor="@color/widget_text_primary"
-                                    android:textSize="11sp" />
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/col_1_card_1_tag"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="0.5dp"
+                                        android:layout_marginRight="3dp"
+                                        android:background="@drawable/widget_exam_tag_bg_light"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="0.04"
+                                        android:paddingLeft="4dp"
+                                        android:paddingRight="4dp"
+                                        android:paddingTop="1dp"
+                                        android:paddingBottom="1dp"
+                                        android:text="THI"
+                                        android:textColor="#B42318"
+                                        android:textSize="8.5sp"
+                                        android:textStyle="bold"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/col_1_card_1_title"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="2"
+                                        android:textColor="@color/widget_text_primary"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -207,7 +234,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="6dp"
+                                android:layout_marginLeft="5dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -222,17 +249,44 @@
                                     android:textColor="@color/widget_text_primary"
                                     android:textSize="11sp" />
 
-                                <TextView
-                                    android:id="@+id/col_1_card_2_title"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
-                                    android:ellipsize="end"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="2"
-                                    android:textColor="@color/widget_text_primary"
-                                    android:textSize="11sp" />
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/col_1_card_2_tag"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="0.5dp"
+                                        android:layout_marginRight="3dp"
+                                        android:background="@drawable/widget_exam_tag_bg_light"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="0.04"
+                                        android:paddingLeft="4dp"
+                                        android:paddingRight="4dp"
+                                        android:paddingTop="1dp"
+                                        android:paddingBottom="1dp"
+                                        android:text="THI"
+                                        android:textColor="#B42318"
+                                        android:textSize="8.5sp"
+                                        android:textStyle="bold"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/col_1_card_2_title"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="2"
+                                        android:textColor="@color/widget_text_primary"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -277,7 +331,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="6dp"
+                                android:layout_marginLeft="5dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -292,17 +346,44 @@
                                     android:textColor="@color/widget_text_primary"
                                     android:textSize="11sp" />
 
-                                <TextView
-                                    android:id="@+id/col_1_card_3_title"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
-                                    android:ellipsize="end"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="2"
-                                    android:textColor="@color/widget_text_primary"
-                                    android:textSize="11sp" />
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/col_1_card_3_tag"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="0.5dp"
+                                        android:layout_marginRight="3dp"
+                                        android:background="@drawable/widget_exam_tag_bg_light"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="0.04"
+                                        android:paddingLeft="4dp"
+                                        android:paddingRight="4dp"
+                                        android:paddingTop="1dp"
+                                        android:paddingBottom="1dp"
+                                        android:text="THI"
+                                        android:textColor="#B42318"
+                                        android:textSize="8.5sp"
+                                        android:textStyle="bold"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/col_1_card_3_title"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="2"
+                                        android:textColor="@color/widget_text_primary"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -333,7 +414,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginLeft="8dp"
+            android:layout_marginLeft="6dp"
             android:orientation="vertical">
 
             <!-- Tiêu đề cột bên trái, số môn bên phải (hôm nay không có số) -->
@@ -432,7 +513,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="6dp"
+                                android:layout_marginLeft="5dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -447,17 +528,44 @@
                                     android:textColor="@color/widget_text_primary"
                                     android:textSize="11sp" />
 
-                                <TextView
-                                    android:id="@+id/col_2_card_1_title"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
-                                    android:ellipsize="end"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="2"
-                                    android:textColor="@color/widget_text_primary"
-                                    android:textSize="11sp" />
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/col_2_card_1_tag"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="0.5dp"
+                                        android:layout_marginRight="3dp"
+                                        android:background="@drawable/widget_exam_tag_bg_light"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="0.04"
+                                        android:paddingLeft="4dp"
+                                        android:paddingRight="4dp"
+                                        android:paddingTop="1dp"
+                                        android:paddingBottom="1dp"
+                                        android:text="THI"
+                                        android:textColor="#B42318"
+                                        android:textSize="8.5sp"
+                                        android:textStyle="bold"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/col_2_card_1_title"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="2"
+                                        android:textColor="@color/widget_text_primary"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -503,7 +611,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="6dp"
+                                android:layout_marginLeft="5dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -518,17 +626,44 @@
                                     android:textColor="@color/widget_text_primary"
                                     android:textSize="11sp" />
 
-                                <TextView
-                                    android:id="@+id/col_2_card_2_title"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
-                                    android:ellipsize="end"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="2"
-                                    android:textColor="@color/widget_text_primary"
-                                    android:textSize="11sp" />
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/col_2_card_2_tag"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="0.5dp"
+                                        android:layout_marginRight="3dp"
+                                        android:background="@drawable/widget_exam_tag_bg_light"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="0.04"
+                                        android:paddingLeft="4dp"
+                                        android:paddingRight="4dp"
+                                        android:paddingTop="1dp"
+                                        android:paddingBottom="1dp"
+                                        android:text="THI"
+                                        android:textColor="#B42318"
+                                        android:textSize="8.5sp"
+                                        android:textStyle="bold"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/col_2_card_2_title"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="2"
+                                        android:textColor="@color/widget_text_primary"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -573,7 +708,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="6dp"
+                                android:layout_marginLeft="5dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -588,17 +723,44 @@
                                     android:textColor="@color/widget_text_primary"
                                     android:textSize="11sp" />
 
-                                <TextView
-                                    android:id="@+id/col_2_card_3_title"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
-                                    android:ellipsize="end"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="2"
-                                    android:textColor="@color/widget_text_primary"
-                                    android:textSize="11sp" />
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/col_2_card_3_tag"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="0.5dp"
+                                        android:layout_marginRight="3dp"
+                                        android:background="@drawable/widget_exam_tag_bg_light"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="0.04"
+                                        android:paddingLeft="4dp"
+                                        android:paddingRight="4dp"
+                                        android:paddingTop="1dp"
+                                        android:paddingBottom="1dp"
+                                        android:text="THI"
+                                        android:textColor="#B42318"
+                                        android:textSize="8.5sp"
+                                        android:textStyle="bold"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/col_2_card_3_title"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="2"
+                                        android:textColor="@color/widget_text_primary"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -629,7 +791,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginLeft="8dp"
+            android:layout_marginLeft="6dp"
             android:orientation="vertical">
 
             <!-- Tiêu đề cột bên trái, số môn bên phải (hôm nay không có số) -->
@@ -728,7 +890,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="6dp"
+                                android:layout_marginLeft="5dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -743,17 +905,44 @@
                                     android:textColor="@color/widget_text_primary"
                                     android:textSize="11sp" />
 
-                                <TextView
-                                    android:id="@+id/col_3_card_1_title"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
-                                    android:ellipsize="end"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="2"
-                                    android:textColor="@color/widget_text_primary"
-                                    android:textSize="11sp" />
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/col_3_card_1_tag"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="0.5dp"
+                                        android:layout_marginRight="3dp"
+                                        android:background="@drawable/widget_exam_tag_bg_light"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="0.04"
+                                        android:paddingLeft="4dp"
+                                        android:paddingRight="4dp"
+                                        android:paddingTop="1dp"
+                                        android:paddingBottom="1dp"
+                                        android:text="THI"
+                                        android:textColor="#B42318"
+                                        android:textSize="8.5sp"
+                                        android:textStyle="bold"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/col_3_card_1_title"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="2"
+                                        android:textColor="@color/widget_text_primary"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -799,7 +988,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="6dp"
+                                android:layout_marginLeft="5dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -814,17 +1003,44 @@
                                     android:textColor="@color/widget_text_primary"
                                     android:textSize="11sp" />
 
-                                <TextView
-                                    android:id="@+id/col_3_card_2_title"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
-                                    android:ellipsize="end"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="2"
-                                    android:textColor="@color/widget_text_primary"
-                                    android:textSize="11sp" />
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/col_3_card_2_tag"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="0.5dp"
+                                        android:layout_marginRight="3dp"
+                                        android:background="@drawable/widget_exam_tag_bg_light"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="0.04"
+                                        android:paddingLeft="4dp"
+                                        android:paddingRight="4dp"
+                                        android:paddingTop="1dp"
+                                        android:paddingBottom="1dp"
+                                        android:text="THI"
+                                        android:textColor="#B42318"
+                                        android:textSize="8.5sp"
+                                        android:textStyle="bold"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/col_3_card_2_title"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="2"
+                                        android:textColor="@color/widget_text_primary"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -869,7 +1085,7 @@
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="6dp"
+                                android:layout_marginLeft="5dp"
                                 android:layout_weight="1"
                                 android:orientation="vertical">
 
@@ -884,17 +1100,44 @@
                                     android:textColor="@color/widget_text_primary"
                                     android:textSize="11sp" />
 
-                                <TextView
-                                    android:id="@+id/col_3_card_3_title"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
-                                    android:ellipsize="end"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="2"
-                                    android:textColor="@color/widget_text_primary"
-                                    android:textSize="11sp" />
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/col_3_card_3_tag"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="0.5dp"
+                                        android:layout_marginRight="3dp"
+                                        android:background="@drawable/widget_exam_tag_bg_light"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="0.04"
+                                        android:paddingLeft="4dp"
+                                        android:paddingRight="4dp"
+                                        android:paddingTop="1dp"
+                                        android:paddingBottom="1dp"
+                                        android:text="THI"
+                                        android:textColor="#B42318"
+                                        android:textSize="8.5sp"
+                                        android:textStyle="bold"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/col_3_card_3_title"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="2"
+                                        android:textColor="@color/widget_text_primary"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>

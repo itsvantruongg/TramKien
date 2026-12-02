@@ -347,10 +347,9 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                 truncatePreserveSuffix(session.subject.trim().ifEmpty { session.shortName.trim() }, 48)
             }
             val titleId = id("_title")
-            views.setTextViewText(
-                titleId,
-                palette.nameWithExamTag(name, isExam, if (state == WidgetPalette.RowState.PAST) palette.t3 else palette.t1)
-            )
+            views.setTextViewText(titleId, name)
+            views.setTextColor(titleId, if (state == WidgetPalette.RowState.PAST) palette.t3 else palette.t1)
+            palette.bindExamTag(views, id("_tag"), isExam)
             views.setInt(titleId, "setMaxLines", if (compact) 1 else 2)
 
             val sessionCal = Calendar.getInstance(TimeZone.getTimeZone(VN_TIMEZONE_ID)).apply {
@@ -431,6 +430,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                 val jsonStr = targetFile.readText(Charsets.UTF_8)
                 val obj = JSONObject(jsonStr)
                 if (obj.optInt("version", 0) != 1) return null
+                if (!WidgetIds.ownerMatches(context, obj)) return null
                 val genAt = obj.optLong("generatedAt", 0L)
                 val maxAgeMs = 180L * 24 * 60 * 60 * 1000
                 if (genAt > 0 && (System.currentTimeMillis() - genAt > maxAgeMs)) return null

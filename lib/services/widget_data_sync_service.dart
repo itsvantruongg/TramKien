@@ -58,6 +58,8 @@ class WidgetDataSyncService {
     WidgetSnapshotStorage? snapshotStorage,
   }) async {
     try {
+      // Bỏ khoá tài khoản đang dùng trước tiên: widget thôi hiện snapshot cũ ngay cả khi các bước sau lỗi
+      await WidgetSnapshotStorage.setActiveOwner(null);
       final p = prefs ?? await SharedPreferences.getInstance();
       final hasData = p.containsKey(keyWidgetScheduleData) ||
           p.containsKey(keyWidgetScheduleDataSingleDay) ||

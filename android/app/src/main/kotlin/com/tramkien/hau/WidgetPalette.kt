@@ -4,10 +4,10 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
+import android.view.View
+import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -16,7 +16,7 @@ import java.util.Date
  * Màu môn chỉ dùng cho chấm / điểm đánh dấu; chữ luôn trung tính
  * (chữ chính ≥ 7:1, chữ phụ/mờ ≥ 4.5:1, chấm màu ≥ 3:1 so với nền).
  */
-class WidgetPalette(dark: Boolean) {
+class WidgetPalette(private val dark: Boolean) {
     val t1: Int = Color.parseColor(if (dark) "#F1EFE8" else "#1F1F1E")
     val t2: Int = Color.parseColor(if (dark) "#B4B2A9" else "#5F5E5A")
     val t3: Int = Color.parseColor(if (dark) "#96948C" else "#6B6A65")
@@ -32,22 +32,13 @@ class WidgetPalette(dark: Boolean) {
 
     fun subject(index: Int): Int = subjects[((index % subjects.size) + subjects.size) % subjects.size]
 
-    /** Tên môn, kèm nhãn THI phía trước nếu là ca thi */
-    fun nameWithExamTag(name: String, isExam: Boolean, nameColor: Int): CharSequence {
-        val sb = SpannableStringBuilder()
-        if (isExam) {
-            val start = sb.length
-            sb.append(" THI ")
-            sb.setSpan(ForegroundColorSpan(exam), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(BackgroundColorSpan(examTint), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(StyleSpan(Typeface.BOLD), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.setSpan(RelativeSizeSpan(0.8f), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sb.append(" ")
-        }
-        val nameStart = sb.length
-        sb.append(name)
-        sb.setSpan(ForegroundColorSpan(nameColor), nameStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        return sb
+    /** Nhãn THI bo góc (ô chữ riêng trong layout): hiện khi là ca thi, màu theo giao diện sáng/tối */
+    fun bindExamTag(views: RemoteViews, tagId: Int, isExam: Boolean) {
+        views.setViewVisibility(tagId, if (isExam) View.VISIBLE else View.GONE)
+        if (!isExam) return
+        views.setTextColor(tagId, exam)
+        views.setInt(tagId, "setBackgroundResource",
+            if (dark) R.drawable.widget_exam_tag_bg_dark else R.drawable.widget_exam_tag_bg_light)
     }
 
     /** "12:05" đậm + phòng màu phụ + "✓" khi đã qua */
@@ -63,7 +54,7 @@ class WidgetPalette(dark: Boolean) {
         sb.setSpan(StyleSpan(Typeface.BOLD), 0, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         if (room.isNotEmpty()) {
             val start = sb.length
-            sb.append("  ").append(room)
+            sb.append(" ").append(room)
             sb.setSpan(ForegroundColorSpan(if (state == RowState.PAST) t3 else t2), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         if (state == RowState.PAST) {

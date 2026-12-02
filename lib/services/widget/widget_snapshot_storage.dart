@@ -5,11 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../models/widget_schedule_snapshot.dart';
+import '../database_service.dart';
 
 /// Quản lý đọc, ghi và xóa file bản chụp JSON lịch học (SPEC-DYNAMIC-SQLITE-WIDGET-SYSTEM-01)
 class WidgetSnapshotStorage {
   static const String snapshotFileName = 'widget_schedule_snapshot.json';
   static const String keySnapshotData = 'widget_schedule_snapshot';
+
+  /// Mã sinh viên của tài khoản đang đăng nhập; widget chỉ hiện snapshot có owner trùng khoá này
+  static const String keyActiveOwner = 'widget_active_owner';
   /// Mặc định là group gốc; trên iOS được thay bằng group thật sau khi ký lại
   /// (SideStore đổi tên group, ví dụ group.com.tramkien.hau.<TEAMID>).
   static String appGroupId = 'group.vn.edu.hau.tramkien';
@@ -26,6 +30,31 @@ class WidgetSnapshotStorage {
       if (id != null && id.isNotEmpty) appGroupId = id;
     } catch (e) {
       debugPrint('⚠️ [WidgetSnapshotStorage] Cannot resolve App Group id: $e');
+    }
+  }
+
+  static bool get _isMobile => !kIsWeb && (Platform.isIOS || Platform.isAndroid);
+
+  /// Ghi tài khoản đang dùng (đăng nhập) hoặc xoá đi (truyền rỗng/null khi đăng xuất)
+  static Future<void> setActiveOwner(String? mssv) async {
+    if (!_isMobile) return;
+    try {
+      await HomeWidget.saveWidgetData<String?>(
+        keyActiveOwner,
+        (mssv == null || mssv.isEmpty) ? null : mssv,
+        appGroupId: appGroupId,
+      );
+    } catch (e) {
+      debugPrint('⚠️ [WidgetSnapshotStorage] Cannot set active owner: $e');
+    }
+  }
+
+  static Future<String?> readActiveOwner() async {
+    if (!_isMobile) return null;
+    try {
+      return await HomeWidget.getWidgetData<String>(keyActiveOwner, appGroupId: appGroupId);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -119,6 +148,18 @@ class WidgetSnapshotStorage {
     String? customPath,
   }) async {
     final file = await getSnapshotFile(customPath: customPath);
+
+    // Gắn chủ sở hữu; chỉ ghi khi đúng tài khoản đang đăng nhập
+    // (chặn lượt đồng bộ nền của tài khoản cũ ghi đè sau khi đã đổi tài khoản)
+    if (_isMobile && customPath == null) {
+      final owner = snapshot.owner ?? DatabaseService.currentMssv;
+      final active = await readActiveOwner();
+      if (owner.isEmpty || owner != active) {
+        debugPrint('⏭️ [WidgetSnapshotStorage] Skip saving snapshot: owner "$owner" != active "$active"');
+        return file;
+      }
+      snapshot = snapshot.withOwner(owner);
+    }
     final jsonStr = snapshot.toJsonString();
 
     // Đồng bộ trực tiếp chuỗi JSON snapshot vào UserDefaults(suiteName: appGroupId) thông qua home_widget
