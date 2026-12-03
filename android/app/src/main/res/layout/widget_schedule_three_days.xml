@@ -74,6 +74,21 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <!-- "✓ N môn đã xong" (xanh lá): chỉ cột Hôm nay, khi còn môn chưa học -->
+            <TextView
+                android:id="@+id/col_1_past"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
@@ -512,6 +527,21 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <!-- "✓ N môn đã xong" (xanh lá): chỉ cột Hôm nay, khi còn môn chưa học -->
+            <TextView
+                android:id="@+id/col_2_past"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
@@ -949,6 +979,21 @@
                     android:textSize="9.5sp"
                     android:visibility="gone" />
             </LinearLayout>
+
+            <!-- "✓ N môn đã xong" (xanh lá): chỉ cột Hôm nay, khi còn môn chưa học -->
+            <TextView
+                android:id="@+id/col_3_past"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <FrameLayout
                 android:layout_width="match_parent"

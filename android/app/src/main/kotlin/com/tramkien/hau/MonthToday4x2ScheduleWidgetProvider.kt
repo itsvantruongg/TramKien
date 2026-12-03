@@ -375,7 +375,7 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                 if (remaining.isNotEmpty()) {
                     if (past.isNotEmpty()) {
                         views.setTextViewText(R.id.today_past_line, "✓ ${subjectCount(past)} môn đã xong")
-                        views.setTextColor(R.id.today_past_line, palette.t3)
+                        views.setTextColor(R.id.today_past_line, palette.ok)
                         views.setViewVisibility(R.id.today_past_line, View.VISIBLE)
                     }
                     val maxRows = rowLimit(remaining.size, 1 + (if (past.isEmpty()) 0 else 1), lineBudget)

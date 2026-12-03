@@ -295,6 +295,8 @@ struct ThreeDaysColumnPayload: Identifiable {
     let doneLabel: String?
     let emptyText: String?
     let deepLink: String
+    /// Hôm nay còn môn chưa học: "✓ N môn đã xong" (xanh lá) ngay dưới tiêu đề cột
+    var pastLine: String? = nil
 }
 
 struct ThreeDays4x2ViewModel {
@@ -906,7 +908,9 @@ func evaluateThreeDays4x2(snapshot: SnapshotPayload?, at date: Date) -> ThreeDay
             moreLabel: finishedToday ? nil : widgetMoreLabel(hidden: pool.count - visible.count, dayEndMs: pool.last?.endMs ?? 0),
             doneLabel: finishedToday ? "✓ Đã xong \(widgetSubjectCount(day)) môn" : nil,
             emptyText: nil,
-            deepLink: "tramkien://schedule?date=\(dateIso)"
+            deepLink: "tramkien://schedule?date=\(dateIso)",
+            pastLine: (isToday && !finishedToday && pool.count < day.count)
+                ? "✓ \(widgetSubjectCount(day.filter { $0.endMs <= nowMs })) môn đã xong" : nil
         ))
     }
 
@@ -1746,7 +1750,15 @@ struct ScheduleTimelineProvider: TimelineProvider {
                 candidateDates.append(pageExpiry)
             }
 
-            let sortedDates = Array(Set(candidateDates)).sorted()
+            var sortedDates = Array(Set(candidateDates)).sorted()
+            var policyDate = reloadDate
+            // Lịch tuần: mỗi lần chạm ngày / ◀ ▶ là dựng lại cả timeline, mà mỗi mốc là một lần
+            // tính và vẽ cả tuần. Chỉ giữ vài mốc gần nhất, tới mốc cuối thì xin timeline mới.
+            let weeklyEntryCap = 4
+            if context.family == .systemLarge && sortedDates.count > weeklyEntryCap {
+                sortedDates = Array(sortedDates.prefix(weeklyEntryCap))
+                policyDate = sortedDates[weeklyEntryCap - 1]
+            }
             let entries = sortedDates.map { d in
                 ScheduleTimelineProvider.buildEntry(
                     snapshot: snapshot, at: d, variant: variant, family: context.family,
@@ -1754,7 +1766,7 @@ struct ScheduleTimelineProvider: TimelineProvider {
                 )
             }
 
-            completion(Timeline(entries: entries, policy: .after(reloadDate)))
+            completion(Timeline(entries: entries, policy: .after(policyDate)))
             return
         }
 
@@ -2263,7 +2275,7 @@ struct MonthToday4x2SwiftUIView: View {
                     if let pastLine = viewModel.pastLine {
                         Text(pastLine)
                             .font(.system(size: 10.5))
-                            .foregroundColor(p.t3)
+                            .foregroundColor(p.ok)
                             .lineLimit(1)
                     }
                     if let done = viewModel.doneLine {
@@ -2393,7 +2405,7 @@ struct ThreeDays4x2SwiftUIView: View {
             }
             .frame(maxWidth: .infinity)
         } else {
-            HStack(alignment: .top, spacing: 2 * k) {
+            HStack(alignment: .top, spacing: 8 * k) {
                 ForEach(viewModel.columns) { col in
                     column(col, p: p, k: k)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -2404,7 +2416,8 @@ struct ThreeDays4x2SwiftUIView: View {
 
     private func column(_ col: ThreeDaysColumnPayload, p: WidgetPalette, k: CGFloat) -> some View {
         let marker = 8 * k
-        return VStack(alignment: .leading, spacing: 5 * k) {
+        // Có dòng "✓ N môn đã xong" thì thu khoảng cách dọc 5 → 3 để vẫn đủ chỗ cho 3 môn
+        return VStack(alignment: .leading, spacing: (col.pastLine == nil ? 5 : 3) * k) {
             HStack(alignment: .firstTextBaseline, spacing: 3 * k) {
                 Text(col.title)
                     .font(.system(size: 11 * k, weight: .semibold))
@@ -2419,6 +2432,14 @@ struct ThreeDays4x2SwiftUIView: View {
                         .lineLimit(1)
                         .fixedSize()
                 }
+            }
+
+            if let past = col.pastLine {
+                Text(past)
+                    .font(.system(size: 10 * k, weight: .semibold))
+                    .foregroundColor(p.ok)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
 
             if let empty = col.emptyText {

@@ -250,6 +250,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                     }
 
                     if (daySessions.isEmpty()) {
+                        views.setViewVisibility(context.resources.getIdentifier("col_${c}_past", "id", context.packageName), View.GONE)
                         views.setTextViewText(colEmpties[colIdx], "Không có lịch")
                         views.setTextColor(colEmpties[colIdx], palette.t3)
                         views.setViewVisibility(colEmpties[colIdx], View.VISIBLE)
@@ -261,6 +262,16 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
 
                     val pool = if (isTodayCol) daySessions.filter { it.endMs > nowMs } else daySessions
                     val finishedToday = isTodayCol && pool.isEmpty()
+                    // Hôm nay còn môn chưa học: "✓ N môn đã xong" (xanh lá) ngay dưới tiêu đề
+                    val pastId = context.resources.getIdentifier("col_${c}_past", "id", context.packageName)
+                    val donePast = daySessions.filter { it.endMs <= nowMs }
+                    if (isTodayCol && !finishedToday && donePast.isNotEmpty()) {
+                        views.setTextViewText(pastId, "✓ ${donePast.map { it.subject.trim() }.toSet().size} môn đã xong")
+                        views.setTextColor(pastId, palette.ok)
+                        views.setViewVisibility(pastId, View.VISIBLE)
+                    } else {
+                        views.setViewVisibility(pastId, View.GONE)
+                    }
                     val visible = if (finishedToday) {
                         daySessions.takeLast(maxRows)
                     } else {
@@ -323,6 +334,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                 views.setTextViewTextSize(id("badge"), TypedValue.COMPLEX_UNIT_SP, 9.5f * k)
                 views.setTextViewTextSize(id("empty"), TypedValue.COMPLEX_UNIT_SP, 10.5f * k)
                 views.setTextViewTextSize(id("footer"), TypedValue.COMPLEX_UNIT_SP, 9.5f * k)
+                views.setTextViewTextSize(id("past"), TypedValue.COMPLEX_UNIT_SP, 10f * k)
                 if (c > 1 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     views.setViewLayoutMargin(id("container"), RemoteViews.MARGIN_LEFT, 8f * k, TypedValue.COMPLEX_UNIT_DIP)
                 }
