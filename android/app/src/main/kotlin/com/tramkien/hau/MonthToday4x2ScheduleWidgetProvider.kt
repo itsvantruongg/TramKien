@@ -262,6 +262,8 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                 if (rowId != 0) views.setViewVisibility(rowId, if (r < weeks) View.VISIBLE else View.GONE)
             }
 
+            palette.text(views, R.id.month_weekday_6) { p -> p.sun }
+
             // Duyệt 6 hàng x 7 cột = 42 ô
             for (idx in 0 until 42) {
                 val r = idx / 7
@@ -296,8 +298,8 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(todayTextId, View.GONE)
                     views.setTextViewText(textId, "$d")
                     palette.text(views, textId) { p -> when {
-                        isOtherMonth -> p.otherText
-                        c == 6 -> p.t3
+                        isOtherMonth -> if (c == 6) p.otherSun else p.otherText
+                        c == 6 -> p.sun
                         else -> p.t1
                     } }
                 }

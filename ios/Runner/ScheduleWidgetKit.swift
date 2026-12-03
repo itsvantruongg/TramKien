@@ -490,15 +490,19 @@ func evaluateToday2x2(snapshot: SnapshotPayload?, at date: Date) -> Today2x2View
 
     let deepLink = "tramkien://schedule?date=\(isoFormatter.string(from: dateOf(s.startMs)))&sessionId=\(s.id)"
 
-    // Ca sau: bắt đầu sau khi môn chính kết thúc, trong 7 ngày tới
+    // Ca sau: bắt đầu sau khi môn chính kết thúc, trong 7 ngày tới.
+    // Cùng ngày với môn chính mà còn ca thi thì ưu tiên hiện ca thi ("Thi · 14:40").
     var nextLabel: String? = nil
     var nextSubject: String? = nil
     var nextRoom: String? = nil
     var isNextExam = false
-    if let next = sessions.filter({ $0.id != s.id && $0.startMs >= s.endMs && $0.startMs <= deadlineMs }).sorted(by: examFirst).first {
+    let after = sessions.filter({ $0.id != s.id && $0.startMs >= s.endMs && $0.startMs <= deadlineMs }).sorted(by: examFirst)
+    let sameDayExam = after.first(where: { $0.kind == "exam" && calendar.isDate(dateOf($0.startMs), inSameDayAs: dateOf(s.startMs)) })
+    if let next = sameDayExam ?? after.first {
         isNextExam = next.kind == "exam"
         let sameDay = calendar.isDate(dateOf(next.startMs), inSameDayAs: dateOf(s.startMs))
-        nextLabel = "\(sameDay ? "Tiếp theo" : dayLabel(next.startMs)) · \(timeFormatter.string(from: dateOf(next.startMs)))"
+        let head = next.id == sameDayExam?.id ? "Thi" : (sameDay ? "Tiếp theo" : dayLabel(next.startMs))
+        nextLabel = "\(head) · \(timeFormatter.string(from: dateOf(next.startMs)))"
         nextSubject = widgetAbbrName(next)
         let r = simplifyRoomSwift(next.room)
         nextRoom = r.isEmpty ? nil : r
@@ -1884,7 +1888,7 @@ struct Today2x2SwiftUIView: View {
                         }
                         Text(nSubject)
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(textPrimary)
+                            .foregroundColor(viewModel.isNextExam ? examTextColor : textPrimary)
                             .lineLimit(1)
                         Spacer(minLength: 6)
                         if let room = viewModel.nextRoom {
@@ -1928,6 +1932,8 @@ struct WidgetPalette {
     let exam: Color
     let examTint: Color
     let ok: Color
+    /// Chủ nhật trong lưới tháng: đỏ hồng; Chủ nhật của tháng trước/sau thì mờ
+    let sun: Color
     private let subjects: [Color]
 
     init(dark: Bool) {
@@ -1943,6 +1949,7 @@ struct WidgetPalette {
         exam = dark ? c("#FF9A8F") : c("#B42318")
         examTint = dark ? c("#3B2523") : c("#FDECEA")
         ok = dark ? c("#6FD39A") : c("#1E7A46")
+        sun = dark ? c("#F48FB1") : c("#C2416B")
         // 8 màu lạnh cho môn học (màu đỏ/ấm chỉ dành cho lịch thi), dùng chung mọi widget
         subjects = (dark
             ? ["#7FAEFF", "#4FD1A1", "#B79BFF", "#5EEAD4", "#67E8F9", "#A5B4FC", "#7DD3FC", "#D8B4FE"]
@@ -2015,7 +2022,7 @@ struct MonthToday4x2SwiftUIView: View {
                     ForEach(0..<7, id: \.self) { i in
                         Text(viewModel.weekdayHeaders[i])
                             .font(.system(size: 8.5, weight: .semibold))
-                            .foregroundColor(p.t3)
+                            .foregroundColor(i == 6 ? p.sun : p.t3)
                             .frame(maxWidth: .infinity)
                     }
                 }
@@ -2035,7 +2042,7 @@ struct MonthToday4x2SwiftUIView: View {
                                                 .font(.system(size: 9.5, weight: cell.isToday ? .bold : .regular))
                                                 .monospacedDigit()
                                                 .foregroundColor(cell.isToday ? p.bg
-                                                    : (cell.isOtherMonth ? p.t3.opacity(0.55) : (i == 6 ? p.t3 : p.t1)))
+                                                    : (cell.isOtherMonth ? (i == 6 ? p.sun.opacity(0.45) : p.t3.opacity(0.55)) : (i == 6 ? p.sun : p.t1)))
                                         }
                                         .frame(width: dayCircle, height: dayCircle)
                                         // Tối đa 2 chấm: xanh = có học, đỏ = có thi

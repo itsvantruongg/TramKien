@@ -241,13 +241,20 @@ class SingleDay2x2ScheduleWidgetProvider : AppWidgetProvider() {
                 val dateIso = dateFormatIso.format(Date(main.startMs))
                 setOnClickPendingIntent(context, views, "tramkien://schedule?date=$dateIso&sessionId=${main.id}", appWidgetId)
 
-                // Ca sau: môn bắt đầu sau khi môn chính kết thúc, trong 7 ngày tới
-                val next = sessions.filter { it.id != main.id && it.startMs >= main.endMs && it.startMs <= deadlineMs }
-                    .sortedWith(examFirst).firstOrNull()
+                // Ca sau: môn bắt đầu sau khi môn chính kết thúc, trong 7 ngày tới.
+                // Cùng ngày với môn chính mà còn ca thi thì ưu tiên hiện ca thi ("Thi · 14:40").
+                val mainCal = Calendar.getInstance(vnTz).apply { timeInMillis = main.startMs }
+                val after = sessions.filter { it.id != main.id && it.startMs >= main.endMs && it.startMs <= deadlineMs }
+                    .sortedWith(examFirst)
+                val sameDayExam = after.firstOrNull { it.kind == "exam" && isSameDay(it.startMs, mainCal, vnTz) }
+                val next = sameDayExam ?: after.firstOrNull()
                 if (next != null) {
                     views.setViewVisibility(R.id.widget_next_container, View.VISIBLE)
-                    val mainCal = Calendar.getInstance(vnTz).apply { timeInMillis = main.startMs }
-                    val nextDay = if (isSameDay(next.startMs, mainCal, vnTz)) "Tiếp theo" else dayLabel(next.startMs)
+                    val nextDay = when {
+                        next === sameDayExam -> "Thi"
+                        isSameDay(next.startMs, mainCal, vnTz) -> "Tiếp theo"
+                        else -> dayLabel(next.startMs)
+                    }
                     views.setTextViewText(R.id.widget_next_label, "$nextDay · ${timeFormat.format(Date(next.startMs))}")
                     setViewTextColorRes(views, R.id.widget_next_label, R.color.widget_text_secondary, context)
                     // [THI] tên viết tắt …… phòng
@@ -255,7 +262,8 @@ class SingleDay2x2ScheduleWidgetProvider : AppWidgetProvider() {
                     WidgetPalette(isDark).bindExamTag(views, R.id.widget_next_tag, nextIsExam)
                     val abbr = next.abbr.trim().ifEmpty { next.shortName.trim() }.ifEmpty { next.subject.trim() }
                     views.setTextViewText(R.id.widget_next_title, abbr)
-                    setViewTextColorRes(views, R.id.widget_next_title, R.color.widget_text_primary, context)
+                    setViewTextColorRes(views, R.id.widget_next_title,
+                        if (nextIsExam) R.color.widget_exam_text else R.color.widget_text_primary, context)
                     val nextRoom = WeeklyScheduleWidgetProvider.simplifyRoom(next.room)
                     views.setTextViewText(R.id.widget_next_room, nextRoom)
                     views.setViewVisibility(R.id.widget_next_room, if (nextRoom.isEmpty()) View.GONE else View.VISIBLE)

@@ -34,6 +34,9 @@ class WidgetPalette(val dark: Boolean) {
     /** Ngày của tháng trước/sau trong lưới tháng: chữ và chấm mờ */
     val otherText: Int = (t3 and 0x00FFFFFF) or (0x8C shl 24)
     val otherDot: Int = (t3 and 0x00FFFFFF) or (0x73 shl 24)
+    /** Chủ nhật trong lưới tháng: đỏ hồng; Chủ nhật của tháng trước/sau thì mờ */
+    val sun: Int = Color.parseColor(if (dark) "#F48FB1" else "#C2416B")
+    val otherSun: Int = (sun and 0x00FFFFFF) or (0x73 shl 24)
 
     fun subject(index: Int): Int = subjects[((index % subjects.size) + subjects.size) % subjects.size]
 
