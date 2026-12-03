@@ -143,7 +143,9 @@ class SingleDay2x2ScheduleWidgetProvider : AppWidgetProvider() {
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
-            appWidgetId: Int
+            appWidgetId: Int,
+            /** Khác null: chỉ dựng giao diện để làm bản xem trước (WidgetPreviews), không cập nhật widget/hẹn giờ */
+            preview: ((RemoteViews) -> Unit)? = null
         ) {
             val views = RemoteViews(context.packageName, R.layout.widget_schedule_single_day_2x2)
             val nowMs = System.currentTimeMillis()
@@ -170,7 +172,7 @@ class SingleDay2x2ScheduleWidgetProvider : AppWidgetProvider() {
                     deepLinkUri = "tramkien://schedule?date=${dateFormatIso.format(Date(nowMs))}"
                 )
                 setOnClickPendingIntent(context, views, "tramkien://schedule?date=${dateFormatIso.format(Date(nowMs))}", appWidgetId)
-                appWidgetManager.updateAppWidget(appWidgetId, views)
+                if (preview != null) preview(views) else appWidgetManager.updateAppWidget(appWidgetId, views)
                 return
             }
 
@@ -283,6 +285,7 @@ class SingleDay2x2ScheduleWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(context, views, deepLink, appWidgetId)
             }
 
+            if (preview != null) { preview(views); return }
             appWidgetManager.updateAppWidget(appWidgetId, views)
 
             // Vẽ lại ở mốc bắt đầu/kết thúc môn, nửa đêm, và mỗi 5 phút khi đang học để thanh tiến độ chạy

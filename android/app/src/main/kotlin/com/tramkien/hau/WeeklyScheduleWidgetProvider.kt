@@ -280,7 +280,9 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
-            appWidgetId: Int
+            appWidgetId: Int,
+            /** Khác null: chỉ dựng giao diện để làm bản xem trước (WidgetPreviews), không cập nhật widget/hẹn giờ */
+            preview: ((RemoteViews) -> Unit)? = null
         ) {
             val isDark = isSystemDarkMode(context)
             val textPrimary = if (isDark) Color.parseColor("#FFFFFF") else Color.parseColor("#1F1F1E")
@@ -359,6 +361,7 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
                 )
                 views.setOnClickPendingIntent(R.id.widget_root, openAppPending)
 
+                if (preview != null) { preview(views); return }
                 appWidgetManager.updateAppWidget(appWidgetId, views)
                 scheduleNextUpdate(context, emptyList(), nowMs)
                 return
@@ -469,7 +472,17 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
                 putExtra("week_offset", weekOffset)
                 data = Uri.parse("tramkien://widget/weekly/list/$appWidgetId/${System.currentTimeMillis()}")
             }
-            views.setRemoteAdapter(R.id.widget_weekly_list, serviceIntent)
+            if (preview != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // Bản xem trước không chạy được RemoteViewsService: nạp sẵn các hàng từ factory
+                val factory = WeeklyRemoteViewsFactory(context, serviceIntent).apply { onCreate() }
+                val items = RemoteViews.RemoteCollectionItems.Builder()
+                    .setHasStableIds(true)
+                    .setViewTypeCount(factory.viewTypeCount)
+                for (i in 0 until factory.count) factory.getViewAt(i)?.let { items.addItem(i.toLong(), it) }
+                views.setRemoteAdapter(R.id.widget_weekly_list, items.build())
+            } else {
+                views.setRemoteAdapter(R.id.widget_weekly_list, serviceIntent)
+            }
             // Giữ vị trí "hôm nay + giờ hiện tại" trong bản cập nhật đầy đủ (launcher dựng lại widget khi đổi sáng/tối)
             if (weekOffset == 0) {
                 val anchor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -490,6 +503,7 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
             )
             views.setPendingIntentTemplate(R.id.widget_weekly_list, listClickPending)
 
+            if (preview != null) { preview(views); return }
             // BẮT BUỘC updateAppWidget TRƯỚC để Launcher commit RemoteViews mới (VISIBLE)
             appWidgetManager.updateAppWidget(appWidgetId, views)
             // Sau đó MỚI notify để RemoteViewsFactory kích hoạt onDataSetChanged() nạp dữ liệu mới

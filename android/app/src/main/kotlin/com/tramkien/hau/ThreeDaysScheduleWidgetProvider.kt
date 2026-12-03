@@ -147,7 +147,9 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
-            appWidgetId: Int
+            appWidgetId: Int,
+            /** Khác null: chỉ dựng giao diện để làm bản xem trước (WidgetPreviews), không cập nhật widget/hẹn giờ */
+            preview: ((RemoteViews) -> Unit)? = null
         ) {
             val isDark = isSystemDarkMode(context)
             val views = RemoteViews(context.packageName, R.layout.widget_schedule_three_days)
@@ -313,6 +315,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
 
+            if (preview != null) { preview(views); return }
             appWidgetManager.updateAppWidget(appWidgetId, views)
             scheduleNextAlarm(context, allSessions)
         }

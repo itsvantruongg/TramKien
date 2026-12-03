@@ -160,6 +160,8 @@ class MainActivity: FlutterActivity() {
                             } catch (_: Exception) {}
                         }
                         result.success(true)
+                        // Bản xem trước trong danh sách chọn widget (Android 15+), chạy nền để không chặn kênh
+                        WidgetPreviews.schedule(context)
                     } catch (e: Exception) {
                         result.error("UPDATE_FAILED", e.message, null)
                     }
