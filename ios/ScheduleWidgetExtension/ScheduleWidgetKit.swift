@@ -501,7 +501,7 @@ func evaluateToday2x2(snapshot: SnapshotPayload?, at date: Date) -> Today2x2View
     if let next = sameDayExam ?? after.first {
         isNextExam = next.kind == "exam"
         let sameDay = calendar.isDate(dateOf(next.startMs), inSameDayAs: dateOf(s.startMs))
-        let head = next.id == sameDayExam?.id ? "Thi" : (sameDay ? "Tiếp theo" : dayLabel(next.startMs))
+        let head = sameDay ? "Tiếp theo" : dayLabel(next.startMs)
         nextLabel = "\(head) · \(timeFormatter.string(from: dateOf(next.startMs)))"
         nextSubject = widgetAbbrName(next)
         let r = simplifyRoomSwift(next.room)
@@ -1932,7 +1932,7 @@ struct WidgetPalette {
     let exam: Color
     let examTint: Color
     let ok: Color
-    /// Chủ nhật trong lưới tháng: đỏ hồng; Chủ nhật của tháng trước/sau thì mờ
+    /// Chủ nhật trong lưới tháng: tím; Chủ nhật của tháng trước/sau thì mờ
     let sun: Color
     private let subjects: [Color]
 
@@ -1949,7 +1949,7 @@ struct WidgetPalette {
         exam = dark ? c("#FF9A8F") : c("#B42318")
         examTint = dark ? c("#3B2523") : c("#FDECEA")
         ok = dark ? c("#6FD39A") : c("#1E7A46")
-        sun = dark ? c("#F48FB1") : c("#C2416B")
+        sun = dark ? c("#C4B5FD") : c("#6D28D9")
         // 8 màu lạnh cho môn học (màu đỏ/ấm chỉ dành cho lịch thi), dùng chung mọi widget
         subjects = (dark
             ? ["#7FAEFF", "#4FD1A1", "#B79BFF", "#5EEAD4", "#67E8F9", "#A5B4FC", "#7DD3FC", "#D8B4FE"]

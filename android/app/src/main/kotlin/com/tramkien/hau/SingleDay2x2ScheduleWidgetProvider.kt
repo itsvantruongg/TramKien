@@ -242,7 +242,7 @@ class SingleDay2x2ScheduleWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(context, views, "tramkien://schedule?date=$dateIso&sessionId=${main.id}", appWidgetId)
 
                 // Ca sau: môn bắt đầu sau khi môn chính kết thúc, trong 7 ngày tới.
-                // Cùng ngày với môn chính mà còn ca thi thì ưu tiên hiện ca thi ("Thi · 14:40").
+                // Cùng ngày với môn chính mà còn ca thi thì ưu tiên hiện ca thi ("Tiếp theo · 14:40" + badge THI).
                 val mainCal = Calendar.getInstance(vnTz).apply { timeInMillis = main.startMs }
                 val after = sessions.filter { it.id != main.id && it.startMs >= main.endMs && it.startMs <= deadlineMs }
                     .sortedWith(examFirst)
@@ -250,11 +250,7 @@ class SingleDay2x2ScheduleWidgetProvider : AppWidgetProvider() {
                 val next = sameDayExam ?: after.firstOrNull()
                 if (next != null) {
                     views.setViewVisibility(R.id.widget_next_container, View.VISIBLE)
-                    val nextDay = when {
-                        next === sameDayExam -> "Thi"
-                        isSameDay(next.startMs, mainCal, vnTz) -> "Tiếp theo"
-                        else -> dayLabel(next.startMs)
-                    }
+                    val nextDay = if (isSameDay(next.startMs, mainCal, vnTz)) "Tiếp theo" else dayLabel(next.startMs)
                     views.setTextViewText(R.id.widget_next_label, "$nextDay · ${timeFormat.format(Date(next.startMs))}")
                     setViewTextColorRes(views, R.id.widget_next_label, R.color.widget_text_secondary, context)
                     // [THI] tên viết tắt …… phòng
