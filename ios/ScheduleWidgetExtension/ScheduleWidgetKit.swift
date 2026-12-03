@@ -691,7 +691,8 @@ func evaluateMonthToday4x2(snapshot: SnapshotPayload?, at date: Date, monthOffse
             let wk = widgetWeekdayLabel(dayDate, calendar: calendar)
             let ddmm = WeeklyFormatters.dayMonth.string(from: dayDate)
             sectionLabel = offset == 1 ? "Ngày mai · \(wk) \(ddmm)" : "\(wk) \(ddmm)"
-            let maxRows = widgetMonthRowLimit(count: list.count, fixedLines: 2 + (doneLine == nil ? 0 : 1), budget: lineBudget)
+            // "✓ Xong…" (10pt) và nhãn ngày (9pt) là chữ nhỏ: tính chung 1 hàng → vẫn hiện 2 môn + "+N môn"
+            let maxRows = widgetMonthRowLimit(count: list.count, fixedLines: 2, budget: lineBudget)
             let visible = list.count > maxRows ? widgetPickVisible(list, max: maxRows) : list
             moreLabel = widgetMoreLabel(hidden: list.count - visible.count, dayEndMs: list.last?.endMs ?? 0)
             // Hôm nay đã học xong, hiện ngày kế tiếp: viết tắt toàn bộ
