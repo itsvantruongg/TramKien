@@ -951,19 +951,21 @@ class WeeklyRemoteViewsFactory(
                 val nowMs = System.currentTimeMillis()
                 val isNow = item.session.startMs <= nowMs && nowMs < item.session.endMs
                 val tl = WidgetPalette(isDark)
-                val markerColor = when {
-                    isNow -> tl.acc
-                    item.isPast -> if (isDark) Color.parseColor("#444441") else Color.parseColor("#D3D1C7")
-                    item.isExam -> Color.parseColor("#EF4444")
-                    else -> (if (isDark) subjectColorsDark else subjectColorsLight)[item.colorIndex.coerceIn(0, 7)]
+                val markerColor = { p: WidgetPalette ->
+                    when {
+                        isNow -> p.acc
+                        item.isPast -> if (p.dark) Color.parseColor("#444441") else Color.parseColor("#D3D1C7")
+                        item.isExam -> Color.parseColor("#EF4444")
+                        else -> (if (p.dark) subjectColorsDark else subjectColorsLight)[item.colorIndex.coerceIn(0, 7)]
+                    }
                 }
                 rv.setImageViewResource(R.id.item_marker, if (isNow || item.isPast) R.drawable.widget_tl_dot else R.drawable.widget_tl_ring)
-                rv.setInt(R.id.item_marker, "setColorFilter", markerColor)
+                tl.color(rv, R.id.item_marker, "setColorFilter", markerColor)
                 // Đường nối chỉ giữa các môn liền nhau trong cùng ngày
                 val hasPrev = items.getOrNull(position - 1) is ListItem.SessionRow
                 val hasNext = items.getOrNull(position + 1) is ListItem.SessionRow
-                rv.setInt(R.id.item_line_top, "setBackgroundColor", tl.line)
-                rv.setInt(R.id.item_line_bottom, "setBackgroundColor", tl.line)
+                tl.color(rv, R.id.item_line_top, "setBackgroundColor") { it.line }
+                tl.color(rv, R.id.item_line_bottom, "setBackgroundColor") { it.line }
                 rv.setViewVisibility(R.id.item_line_top, if (hasPrev) View.VISIBLE else View.INVISIBLE)
                 rv.setViewVisibility(R.id.item_line_bottom, if (hasNext) View.VISIBLE else View.INVISIBLE)
 

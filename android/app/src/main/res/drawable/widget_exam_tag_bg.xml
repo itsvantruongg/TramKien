@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nền nhãn THI bo góc 4dp (giống iOS); RemoteViews không mang được span tự vẽ nên tách thành ô chữ riêng -->
+<!-- Nền nhãn THI bo góc 4dp (giống iOS), bản sáng; RemoteViews không mang được span tự vẽ nên tách thành ô chữ riêng -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="#FDECEA" />

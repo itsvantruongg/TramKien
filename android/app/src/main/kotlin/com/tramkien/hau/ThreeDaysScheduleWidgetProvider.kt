@@ -218,7 +218,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                     )
                     val title = if (isTodayCol) "Hôm nay $ddMm" else "${getVietnameseWeekdayAbbr(dayStartMs)} · $ddMm"
                     views.setTextViewText(colTitles[colIdx], title)
-                    views.setTextColor(colTitles[colIdx], if (isTodayCol) palette.acc else palette.t1)
+                    palette.text(views, colTitles[colIdx]) { p -> if (isTodayCol) p.acc else p.t1 }
 
                     val dateIsoStr = String.format(
                         Locale.US, "%04d-%02d-%02d",
@@ -243,7 +243,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
 
                     if (!isTodayCol && daySessions.isNotEmpty()) {
                         views.setTextViewText(colBadges[colIdx], "$subjectCount môn")
-                        views.setTextColor(colBadges[colIdx], palette.t2)
+                        palette.text(views, colBadges[colIdx]) { p -> p.t2 }
                         views.setViewVisibility(colBadges[colIdx], View.VISIBLE)
                     } else {
                         views.setViewVisibility(colBadges[colIdx], View.GONE)
@@ -252,7 +252,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                     if (daySessions.isEmpty()) {
                         views.setViewVisibility(context.resources.getIdentifier("col_${c}_past", "id", context.packageName), View.GONE)
                         views.setTextViewText(colEmpties[colIdx], "Không có lịch")
-                        views.setTextColor(colEmpties[colIdx], palette.t3)
+                        palette.text(views, colEmpties[colIdx]) { p -> p.t3 }
                         views.setViewVisibility(colEmpties[colIdx], View.VISIBLE)
                         views.setViewVisibility(colCardsList[colIdx], View.GONE)
                         continue
@@ -267,7 +267,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                     val donePast = daySessions.filter { it.endMs <= nowMs }
                     if (isTodayCol && !finishedToday && donePast.isNotEmpty()) {
                         views.setTextViewText(pastId, "✓ ${donePast.map { it.subject.trim() }.toSet().size} môn đã xong")
-                        views.setTextColor(pastId, palette.ok)
+                        palette.text(views, pastId) { p -> p.ok }
                         views.setViewVisibility(pastId, View.VISIBLE)
                     } else {
                         views.setViewVisibility(pastId, View.GONE)
@@ -305,7 +305,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                     }
                     if (footer != null) {
                         views.setTextViewText(colFooters[colIdx], footer)
-                        views.setTextColor(colFooters[colIdx], if (finishedToday) palette.ok else palette.t2)
+                        palette.text(views, colFooters[colIdx]) { p -> if (finishedToday) p.ok else p.t2 }
                         views.setViewVisibility(colFooters[colIdx], View.VISIBLE)
                     } else {
                         views.setViewVisibility(colFooters[colIdx], View.GONE)
@@ -369,29 +369,36 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
             when (state) {
                 WidgetPalette.RowState.NEXT -> {
                     views.setImageViewResource(markerId, R.drawable.widget_tl_ring)
-                    views.setInt(markerId, "setColorFilter", if (isExam) palette.exam else palette.subject(session.color))
+                    palette.color(views, markerId, "setColorFilter") { p -> if (isExam) p.exam else p.subject(session.color) }
                 }
                 WidgetPalette.RowState.NOW -> {
                     views.setImageViewResource(markerId, R.drawable.widget_tl_dot)
-                    views.setInt(markerId, "setColorFilter", palette.acc)
+                    palette.color(views, markerId, "setColorFilter") { p -> p.acc }
                 }
                 WidgetPalette.RowState.PAST -> {
                     views.setImageViewResource(markerId, R.drawable.widget_tl_dot)
-                    views.setInt(markerId, "setColorFilter", palette.line)
+                    palette.color(views, markerId, "setColorFilter") { p -> p.line }
                 }
             }
             // Đường nối dọc chỉ nằm giữa các điểm
-            views.setInt(id("_line_top"), "setBackgroundColor", palette.line)
-            views.setInt(id("_line_bottom"), "setBackgroundColor", palette.line)
+            palette.color(views, id("_line_top"), "setBackgroundColor") { p -> p.line }
+            palette.color(views, id("_line_bottom"), "setBackgroundColor") { p -> p.line }
             views.setViewVisibility(id("_line_top"), if (isFirst) View.GONE else View.VISIBLE)
             views.setViewVisibility(id("_line_bottom"), if (isLast) View.GONE else View.VISIBLE)
 
             val startStr = timeFormat.format(Date(session.startMs))
             // Giờ góc trái, phòng góc phải
-            views.setTextViewText(id("_time_room"), palette.timeRoom(startStr, "", state))
+            views.setTextViewText(id("_time_room"), palette.boldTime(startStr))
+            palette.text(views, id("_time_room")) { p ->
+                when (state) {
+                    WidgetPalette.RowState.NOW -> p.acc
+                    WidgetPalette.RowState.PAST -> p.t3
+                    WidgetPalette.RowState.NEXT -> p.t1
+                }
+            }
             val room = simplifyRoom(session.room)
             views.setTextViewText(id("_room"), room)
-            views.setTextColor(id("_room"), if (state == WidgetPalette.RowState.PAST) palette.t3 else palette.t2)
+            palette.text(views, id("_room")) { p -> if (state == WidgetPalette.RowState.PAST) p.t3 else p.t2 }
             views.setViewVisibility(id("_room"), if (room.isEmpty()) View.GONE else View.VISIBLE)
 
             val name = if (compact) {
@@ -403,7 +410,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
             }
             val titleId = id("_title")
             views.setTextViewText(titleId, name)
-            views.setTextColor(titleId, if (state == WidgetPalette.RowState.PAST) palette.t3 else palette.t1)
+            palette.text(views, titleId) { p -> if (state == WidgetPalette.RowState.PAST) p.t3 else p.t1 }
             palette.bindExamTag(views, id("_tag"), isExam)
             views.setInt(titleId, "setMaxLines", if (compact) 1 else 2)
 
