@@ -76,20 +76,7 @@
                     android:lineSpacingExtra="1.5dp"
                     android:includeFontPadding="false" />
 
-                <!-- 3. Dòng thông tin phụ: "HH:mm · phòng" (cỡ 11.5, màu chữ phụ) -->
-                <TextView
-                    android:id="@+id/widget_sub_info"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3.5dp"
-                    android:textSize="11.5sp"
-                    android:fontFamily="sans-serif"
-                    android:textColor="@color/widget_text_secondary"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false" />
-
-                <!-- 4. Thanh tiến độ ca học (cao 3.5dp, ngay dưới môn hiện tại) -->
+                <!-- 3. Thanh tiến độ ca học (cao 3.5dp, ngay dưới tên môn) -->
                 <ProgressBar
                     android:id="@+id/widget_progress_bar"
                     style="?android:attr/progressBarStyleHorizontal"
@@ -113,19 +100,18 @@
                     android:progress="0"
                     android:visibility="gone" />
 
-                <!-- Dòng đếm ngược: "Đến HH:mm" -->
+                <!-- 4. Dòng giờ: "Đến 09:20 · phòng · SBD" / "Lúc 14:40 · phòng" — phòng đứng trước nên không bị cắt -->
                 <TextView
-                    android:id="@+id/widget_countdown"
+                    android:id="@+id/widget_sub_info"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:textSize="10.5sp"
+                    android:layout_marginTop="3.5dp"
+                    android:textSize="11.5sp"
                     android:fontFamily="sans-serif"
                     android:textColor="@color/widget_text_secondary"
                     android:maxLines="1"
                     android:ellipsize="end"
-                    android:includeFontPadding="false"
-                    android:visibility="gone" />
+                    android:includeFontPadding="false" />
             </LinearLayout>
 
             <!-- Empty State Container (Mục 3.6) -->
@@ -193,17 +179,56 @@
                     android:ellipsize="end"
                     android:includeFontPadding="false" />
 
-                <TextView
-                    android:id="@+id/widget_next_title"
+                <!-- [THI] tên viết tắt …… phòng: phòng sát phải, không bao giờ bị cắt; chật thì chỉ cắt tên -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="1dp"
-                    android:textSize="12sp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/widget_text_primary"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:includeFontPadding="false" />
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/widget_next_tag"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginRight="4dp"
+                        android:background="@drawable/widget_exam_tag_bg"
+                        android:fontFamily="sans-serif-medium"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0.04"
+                        android:paddingLeft="4dp"
+                        android:paddingRight="4dp"
+                        android:paddingTop="1dp"
+                        android:paddingBottom="1dp"
+                        android:text="THI"
+                        android:textColor="#B42318"
+                        android:textSize="9sp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/widget_next_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:textSize="12sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/widget_text_primary"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/widget_next_room"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginLeft="6dp"
+                        android:textSize="12sp"
+                        android:fontFamily="sans-serif"
+                        android:textColor="@color/widget_text_secondary"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
             </LinearLayout>
 
         </LinearLayout>

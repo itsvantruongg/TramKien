@@ -128,7 +128,6 @@ struct Today2x2ViewModel {
     let subInfo: String
     let showProgressBar: Bool
     let progress: Double
-    let countdownIos: String?
     let isExam: Bool
     let colorIndex: Int
     let endEstimated: Bool
@@ -145,7 +144,6 @@ struct Today2x2ViewModel {
         subInfo: String,
         showProgressBar: Bool,
         progress: Double,
-        countdownIos: String?,
         isExam: Bool,
         colorIndex: Int,
         endEstimated: Bool,
@@ -161,7 +159,6 @@ struct Today2x2ViewModel {
         self.subInfo = subInfo
         self.showProgressBar = showProgressBar
         self.progress = progress
-        self.countdownIos = countdownIos
         self.isExam = isExam
         self.colorIndex = colorIndex
         self.endEstimated = endEstimated
@@ -170,6 +167,14 @@ struct Today2x2ViewModel {
         self.nextSessionSubject = nextSessionSubject
         self.isNextExam = isNextExam
     }
+
+    /// Đang học/thi (nhãn màu nhấn hoặc đỏ); sắp học/thi thì chữ phụ
+    var isCurrent: Bool = false
+    /// Thanh tiến độ do hệ thống tự chạy theo giờ bắt đầu → kết thúc (không cần vẽ lại)
+    var progressStart: Date? = nil
+    var progressEnd: Date? = nil
+    /// Phòng của ca sau: luôn hiện đủ, sát mép phải
+    var nextRoom: String? = nil
 
     var hasSession: Bool {
         return stateType == "sessionActive"
@@ -184,7 +189,6 @@ struct Today2x2ViewModel {
             subInfo: "",
             showProgressBar: false,
             progress: 0.0,
-            countdownIos: nil,
             isExam: false,
             colorIndex: 0,
             endEstimated: false,
@@ -427,7 +431,6 @@ func evaluateToday2x2(snapshot: SnapshotPayload?, at date: Date) -> Today2x2View
             subInfo: "",
             showProgressBar: false,
             progress: 0.0,
-            countdownIos: nil,
             isExam: false,
             colorIndex: 0,
             endEstimated: false,
@@ -436,183 +439,100 @@ func evaluateToday2x2(snapshot: SnapshotPayload?, at date: Date) -> Today2x2View
     }
 
     let sessions = snapshot.sessions
-
-    func isSameDay(_ epochMs: Int64, targetDate: Date) -> Bool {
-        let d = Date(timeIntervalSince1970: Double(epochMs) / 1000.0)
-        return calendar.isDate(d, inSameDayAs: targetDate)
-    }
-
-    let todaySessions = sessions.filter { isSameDay($0.startMs, targetDate: date) }
     let tomorrowDate = calendar.date(byAdding: .day, value: 1, to: date) ?? date.addingTimeInterval(86400)
-    let tomorrowSessions = sessions.filter { isSameDay($0.startMs, targetDate: tomorrowDate) }
-
-    // 1. Môn đang diễn ra (current)
-    let activeSessions = todaySessions.filter { $0.startMs <= nowMs && nowMs < $0.endMs }
-    var selectedSession: SnapshotSessionPayload? = nil
-    var statusLabel = ""
-
-    if !activeSessions.isEmpty {
-        let sorted = activeSessions.sorted { a, b in
-            if a.kind == "exam" && b.kind != "exam" { return true }
-            if b.kind == "exam" && a.kind != "exam" { return false }
-            return a.startMs < b.startMs
-        }
-        let active = sorted.first!
-        selectedSession = active
-        statusLabel = (active.kind == "exam") ? "Đang thi" : "Đang học"
+    func dateOf(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000.0) }
+    /// "Hôm nay" / "Ngày mai" / "T2 07/12"
+    func dayLabel(_ ms: Int64) -> String {
+        let d = dateOf(ms)
+        if calendar.isDate(d, inSameDayAs: date) { return "Hôm nay" }
+        if calendar.isDate(d, inSameDayAs: tomorrowDate) { return "Ngày mai" }
+        let wk = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"][max(0, min(6, calendar.component(.weekday, from: d) - 1))]
+        return "\(wk) \(WeeklyFormatters.dayMonth.string(from: d))"
     }
-
-    // 2. Môn sắp tới gần nhất trong ngày (theo startMs, nếu trùng giờ thì ưu tiên môn thi)
-    if selectedSession == nil {
-        let upcomingSessions = todaySessions.filter { $0.startMs > nowMs }
-            .sorted { a, b in
-                if a.startMs != b.startMs { return a.startMs < b.startMs }
-                if a.kind == "exam" && b.kind != "exam" { return true }
-                if b.kind == "exam" && a.kind != "exam" { return false }
-                return false
-            }
-        if let next = upcomingSessions.first {
-            selectedSession = next
-            statusLabel = (next.kind == "exam") ? "Lịch thi" : "Hôm nay"
-        }
+    func examFirst(_ a: SnapshotSessionPayload, _ b: SnapshotSessionPayload) -> Bool {
+        if a.startMs != b.startMs { return a.startMs < b.startMs }
+        return a.kind == "exam" && b.kind != "exam"
     }
+    let deadlineMs = nowMs + 7 * 86_400_000
 
-    // 4. Hết ngày: Môn đầu tiên của ngày mai
-    if selectedSession == nil && !tomorrowSessions.isEmpty {
-        let sortedTomorrow = tomorrowSessions.sorted { $0.startMs < $1.startMs }
-        selectedSession = sortedTomorrow.first
-        statusLabel = "Ngày mai"
-    }
-
-    if let s = selectedSession {
-        let isExam = s.kind == "exam"
-        let isEndEstimated = s.endEstimated == true
-        let isCurrent = (s.startMs <= nowMs && nowMs < s.endMs)
-
-        let showProgress = isCurrent && !isEndEstimated
-        let total = Double(s.endMs - s.startMs)
-        let elapsed = Double(nowMs - s.startMs)
-        let progress = total > 0 ? (elapsed / total) : 0.0
-
-        let remainingMinutes = max(0, Int((s.endMs - nowMs) / 60000))
-        let countdownIos = (isCurrent && !isEndEstimated) ? "Còn \(remainingMinutes) phút" : nil
-
-        let startTimeDate = Date(timeIntervalSince1970: Double(s.startMs) / 1000.0)
-        let timeStr = timeFormatter.string(from: startTimeDate)
-        let subInfo = s.room.trimmingCharacters(in: .whitespaces).isEmpty
-            ? timeStr
-            : "\(timeStr) · \(s.room.trimmingCharacters(in: .whitespaces))"
-
-        let sessionDateIso = isoFormatter.string(from: startTimeDate)
-        let deepLink = "tramkien://schedule?date=\(sessionDateIso)&sessionId=\(s.id)"
-
-        // Tìm ca tiếp theo sau ca được chọn
-        var nextLabel: String? = nil
-        var nextSubject: String? = nil
-        let afterSessions = todaySessions.filter { $0.startMs >= s.endMs && $0.id != s.id }
-            .sorted { $0.startMs < $1.startMs }
-        let deadlineMs = nowMs + 7 * 86400 * 1000
-        let futureSessions = sessions.filter { $0.startMs > s.endMs && $0.startMs <= deadlineMs && $0.id != s.id }
-            .sorted { $0.startMs < $1.startMs }
-
-        var isNextExam = false
-        if let next = afterSessions.first ?? futureSessions.first {
-            isNextExam = (next.kind == "exam")
-            let nextDate = Date(timeIntervalSince1970: Double(next.startMs) / 1000.0)
-            let nextTimeStr = timeFormatter.string(from: nextDate)
-            let isAfterToday = !calendar.isDate(nextDate, inSameDayAs: date)
-            let isTomorrow = calendar.isDate(nextDate, inSameDayAs: tomorrowDate)
-            if !isAfterToday {
-                nextLabel = "TIẾP THEO · \(nextTimeStr)"
-            } else if isTomorrow {
-                nextLabel = "NGÀY MAI · \(nextTimeStr)"
-            } else {
-                let nWk = calendar.component(.weekday, from: nextDate)
-                let nWkStr: String = {
-                    switch nWk {
-                    case 2: return "T2"
-                    case 3: return "T3"
-                    case 4: return "T4"
-                    case 5: return "T5"
-                    case 6: return "T6"
-                    case 7: return "T7"
-                    default: return "CN"
-                    }
-                }()
-                nextLabel = "\(nWkStr) · \(nextTimeStr)"
-            }
-            let rawTitle = (next.short?.isEmpty == false) ? next.short! : next.subject
-            let nextTitle = truncatePreserveSuffixSwift(rawTitle, maxLength: 22)
-            let nextRoom = simplifyRoomSwift(next.room)
-            let prefix = (isNextExam && !nextTitle.lowercased().hasPrefix("thi")) ? "Thi " : ""
-            nextSubject = nextRoom.isEmpty ? "\(prefix)\(nextTitle)" : "\(prefix)\(nextTitle) · \(nextRoom)"
-        }
-
-        return Today2x2ViewModel(
-            stateType: "sessionActive",
-            statusLabel: statusLabel,
-            subjectName: s.subject,
-            displayTitle: truncatePreserveSuffixSwift(s.subject, maxLength: 40),
-            subInfo: subInfo,
-            showProgressBar: showProgress,
-            progress: progress,
-            countdownIos: countdownIos,
-            isExam: isExam,
-            colorIndex: s.color,
-            endEstimated: isEndEstimated,
-            deepLinkUrl: deepLink,
-            nextSessionLabel: nextLabel,
-            nextSessionSubject: nextSubject,
-            isNextExam: isNextExam
+    // Khối chính: môn đang học/thi (ưu tiên thi), nếu không thì môn sắp tới gần nhất trong 7 ngày
+    let active = sessions.filter { $0.startMs <= nowMs && nowMs < $0.endMs }
+        .sorted { ($0.kind == "exam" ? 0 : 1, $0.startMs) < ($1.kind == "exam" ? 0 : 1, $1.startMs) }
+        .first
+    guard let s = active ?? sessions.filter({ $0.startMs > nowMs && $0.startMs <= deadlineMs }).sorted(by: examFirst).first else {
+        var model = Today2x2ViewModel(
+            stateType: "emptyDay",
+            statusLabel: "Hôm nay",
+            subjectName: "Không có lịch 7 ngày tới",
+            displayTitle: "Không có lịch 7 ngày tới",
+            subInfo: "",
+            showProgressBar: false,
+            progress: 0.0,
+            isExam: false,
+            colorIndex: 0,
+            endEstimated: false,
+            deepLinkUrl: "tramkien://schedule?date=\(todayIso)"
         )
+        model.isCurrent = false
+        return model
     }
 
-    // 5. Trạng thái trống (Mục 3.6)
-    let deadlineMs = nowMs + 7 * 86400 * 1000
-    let futureSessions = sessions.filter { $0.startMs > nowMs && $0.startMs <= deadlineMs }
-        .sorted { $0.startMs < $1.startMs }
+    let isExam = s.kind == "exam"
+    let isCurrent = active != nil
+    let isEndEstimated = s.endEstimated == true
+    let event = isCurrent ? (isExam ? "Đang thi" : "Đang học") : (isExam ? "Sắp thi" : "Sắp học")
 
-    let nextPreviewText: String
-    if let next = futureSessions.first {
-        let nextDate = Date(timeIntervalSince1970: Double(next.startMs) / 1000.0)
-        let weekdayNum = calendar.component(.weekday, from: nextDate)
-        let weekdayStr: String
-        switch weekdayNum {
-        case 2: weekdayStr = "T2"
-        case 3: weekdayStr = "T3"
-        case 4: weekdayStr = "T4"
-        case 5: weekdayStr = "T5"
-        case 6: weekdayStr = "T6"
-        case 7: weekdayStr = "T7"
-        default: weekdayStr = "CN"
-        }
-        let timeStr = timeFormatter.string(from: nextDate)
-        let nameStr = (next.short?.isEmpty == false) ? next.short! : next.subject
-        nextPreviewText = "Tiếp theo: \(weekdayStr) \(timeStr) \(nameStr)"
+    // Dòng giờ: "Đến 09:20 · phòng · SBD 105" / "Lúc 14:40 · phòng"; phòng đứng trước SBD nên không bị cắt
+    var parts: [String] = []
+    if isCurrent {
+        parts.append(isEndEstimated ? "Từ \(timeFormatter.string(from: dateOf(s.startMs)))" : "Đến \(timeFormatter.string(from: dateOf(s.endMs)))")
     } else {
-        nextPreviewText = "Không có lịch sắp tới"
+        parts.append("Lúc \(timeFormatter.string(from: dateOf(s.startMs)))")
+    }
+    let room = s.room.trimmingCharacters(in: .whitespaces)
+    if !room.isEmpty { parts.append(room) }
+    if isExam, let seat = s.seat?.trimmingCharacters(in: .whitespaces), !seat.isEmpty { parts.append("SBD \(seat)") }
+
+    let deepLink = "tramkien://schedule?date=\(isoFormatter.string(from: dateOf(s.startMs)))&sessionId=\(s.id)"
+
+    // Ca sau: bắt đầu sau khi môn chính kết thúc, trong 7 ngày tới
+    var nextLabel: String? = nil
+    var nextSubject: String? = nil
+    var nextRoom: String? = nil
+    var isNextExam = false
+    if let next = sessions.filter({ $0.id != s.id && $0.startMs >= s.endMs && $0.startMs <= deadlineMs }).sorted(by: examFirst).first {
+        isNextExam = next.kind == "exam"
+        let sameDay = calendar.isDate(dateOf(next.startMs), inSameDayAs: dateOf(s.startMs))
+        nextLabel = "\(sameDay ? "Tiếp theo" : dayLabel(next.startMs)) · \(timeFormatter.string(from: dateOf(next.startMs)))"
+        nextSubject = widgetAbbrName(next)
+        let r = simplifyRoomSwift(next.room)
+        nextRoom = r.isEmpty ? nil : r
     }
 
-    let emptyTitle = todaySessions.isEmpty
-        ? "Hôm nay không có lịch"
-        : "Hôm nay đã xong \(todaySessions.count) môn"
-
-    return Today2x2ViewModel(
-        stateType: todaySessions.isEmpty ? "emptyDay" : "allFinished",
-        statusLabel: "",
-        subjectName: emptyTitle,
-        displayTitle: emptyTitle,
-        subInfo: nextPreviewText,
-        showProgressBar: false,
+    let showProgress = isCurrent && !isEndEstimated
+    var model = Today2x2ViewModel(
+        stateType: "sessionActive",
+        statusLabel: "\(dayLabel(s.startMs)) · \(event)",
+        subjectName: s.subject,
+        displayTitle: truncatePreserveSuffixSwift(s.subject, maxLength: 40),
+        subInfo: parts.joined(separator: " · "),
+        showProgressBar: showProgress,
         progress: 0.0,
-        countdownIos: nil,
-        isExam: false,
-        colorIndex: 0,
-        endEstimated: false,
-        deepLinkUrl: "tramkien://schedule?date=\(todayIso)",
-        nextSessionLabel: nil,
-        nextSessionSubject: nil
+        isExam: isExam,
+        colorIndex: s.color,
+        endEstimated: isEndEstimated,
+        deepLinkUrl: deepLink,
+        nextSessionLabel: nextLabel,
+        nextSessionSubject: nextSubject,
+        isNextExam: isNextExam
     )
+    model.isCurrent = isCurrent
+    if showProgress {
+        model.progressStart = dateOf(s.startMs)
+        model.progressEnd = dateOf(s.endMs)
+    }
+    model.nextRoom = nextRoom
+    return model
 }
 
 // MARK: - Tiện ích chung cho widget 3 Ngày / Tháng
@@ -1333,6 +1253,9 @@ struct LockScreenCircularViewModel {
     var name: String = ""
     var bottom: String = ""
     var icon: LockIcon = .none
+    /// Vòng tiến độ do hệ thống tự chạy theo giờ bắt đầu → kết thúc
+    var ringStart: Date? = nil
+    var ringEnd: Date? = nil
 
     static func placeholder() -> LockScreenCircularViewModel {
         LockScreenCircularViewModel(
@@ -1368,13 +1291,6 @@ private struct LockScreenState {
     let minutes: Int
     let progress: Double
     let nextDaySubjectCount: Int
-}
-
-/// "45p", "2h", "2h20m"
-func lockDurationText(_ minutes: Int) -> String {
-    if minutes < 60 { return "\(minutes)p" }
-    let rest = minutes % 60
-    return rest == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h\(String(format: "%02d", rest))m"
 }
 
 private func lockClock(_ ms: Int64) -> String {
@@ -1460,11 +1376,12 @@ func evaluateLockScreenRectangular(snapshot: SnapshotPayload?, at date: Date) ->
     var line3Parts: [String] = roomSeat.isEmpty ? [] : [roomSeat]
     switch state.kind {
     case .current:
-        line1 = "\(isExam ? "Đang thi" : "Đang học") · còn \(lockDurationText(state.minutes))"
-        if !isExam { line3Parts.append("đến \(lockHour(s.endMs))") }
+        // Giờ cố định thay cho "còn N phút": luôn đúng mà không cần vẽ lại
+        line1 = s.endEstimated == true
+            ? "\(isExam ? "Đang thi" : "Đang học") · từ \(lockClock(s.startMs))"
+            : "\(isExam ? "Đang thi" : "Đang học") · đến \(lockClock(s.endMs))"
     case .upcoming:
-        line1 = "\(isExam ? "Sắp thi" : "Sắp tới") · sau \(lockDurationText(state.minutes))"
-        line3Parts.append("bắt đầu \(lockHour(s.startMs))")
+        line1 = "\(isExam ? "Sắp thi" : "Sắp học") · lúc \(lockClock(s.startMs))"
     default:
         line1 = "\(state.dayLabel)\(isExam ? " · Thi" : "") · \(lockClock(s.startMs))"
         if state.nextDaySubjectCount > 1 { line3Parts.append("\(state.nextDaySubjectCount) môn") }
@@ -1491,8 +1408,8 @@ func evaluateLockScreenCircular(snapshot: SnapshotPayload?, at date: Date) -> Lo
     }
     let bottom: String
     switch state.kind {
-    case .current: bottom = "còn \(state.minutes)p"
-    case .upcoming: bottom = "sau \(state.minutes)p"
+    case .current: bottom = s.endEstimated == true ? "" : "đến \(lockClock(s.endMs))"
+    case .upcoming: bottom = "Hôm nay"
     default: bottom = state.dayLabel
     }
     let name = lockShortName(s)
@@ -1500,6 +1417,10 @@ func evaluateLockScreenCircular(snapshot: SnapshotPayload?, at date: Date) -> Lo
                                             hasActiveSession: state.kind == .current,
                                             deepLinkUrl: lockDeepLink(s))
     model.topTime = lockClock(s.startMs)
+    if state.kind == .current, s.endEstimated != true, s.endMs > s.startMs {
+        model.ringStart = Date(timeIntervalSince1970: Double(s.startMs) / 1000.0)
+        model.ringEnd = Date(timeIntervalSince1970: Double(s.endMs) / 1000.0)
+    }
     model.name = name
     model.bottom = bottom
     model.icon = s.kind == "exam" ? .exam : .book
@@ -1715,27 +1636,6 @@ struct ScheduleTimelineProvider: TimelineProvider {
                     }
                     if sEnd > now {
                         candidateDates.append(sEnd)
-                    }
-                }
-            }
-
-            // 2x2 và màn khoá: trong lúc đang có ca, vẽ lại mỗi 5 phút (trong 24 giờ tới)
-            // để thanh tiến độ / vòng tròn và "còn N phút" chạy theo thời gian
-            let needsProgressTicks = context.family == .systemSmall ||
-                context.family == .accessoryRectangular ||
-                context.family == .accessoryCircular ||
-                context.family == .accessoryInline
-            if needsProgressTicks {
-                let tickInterval: TimeInterval = 5 * 60
-                let horizon = now.addingTimeInterval(24 * 3600)
-                for s in snapshot.sessions {
-                    let sStart = Date(timeIntervalSince1970: Double(s.startMs) / 1000.0)
-                    let sEnd = Date(timeIntervalSince1970: Double(s.endMs) / 1000.0)
-                    guard sEnd > now, sStart < horizon else { continue }
-                    var tick = sStart.addingTimeInterval(tickInterval)
-                    while tick < sEnd && tick < horizon {
-                        if tick > now { candidateDates.append(tick) }
-                        tick = tick.addingTimeInterval(tickInterval)
                     }
                 }
             }
@@ -2002,12 +1902,9 @@ struct Today2x2SwiftUIView: View {
         let examTextColor = isDark ? (Color(hex: "#F7C1C1") ?? Color.red) : (Color(hex: "#791F1F") ?? Color.red)
 
         let labelColor: Color = {
-            if viewModel.statusLabel == "Đang thi" || viewModel.statusLabel == "Lịch thi" {
-                return examTextColor
-            } else if viewModel.statusLabel == "Đang học" {
-                return accentColor
-            }
-            return textSecondary
+            guard viewModel.hasSession else { return textSecondary }
+            if viewModel.isExam { return examTextColor }
+            return viewModel.isCurrent ? accentColor : textSecondary
         }()
 
         VStack(alignment: .leading, spacing: 0) {
@@ -2020,44 +1917,26 @@ struct Today2x2SwiftUIView: View {
                 Spacer().frame(height: 6)
             }
 
-            // 2. Tên môn / Trạng thái trống (cỡ 15.5 cho môn chính, font semibold)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(viewModel.displayTitle)
-                    .font(.system(size: viewModel.hasSession ? 15.5 : 13, weight: .semibold))
-                    .foregroundColor(textPrimary)
-                    .lineLimit(viewModel.hasSession ? 2 : 2)
-                    .lineSpacing(1.5)
+            // 2. Tên môn đầy đủ, tối đa 2 hàng
+            Text(viewModel.displayTitle)
+                .font(.system(size: viewModel.hasSession ? 15.5 : 13, weight: .semibold))
+                .foregroundColor(textPrimary)
+                .lineLimit(2)
+                .lineSpacing(1.5)
 
-                // 3. Dòng thông tin phụ: "HH:mm · phòng" (cỡ 11.5, màu chữ phụ)
-                if !viewModel.subInfo.isEmpty {
-                    Text(viewModel.subInfo)
-                        .font(.system(size: 11.5, weight: .regular))
-                        .foregroundColor(textSecondary)
-                        .lineLimit(1)
-                }
+            // 3. Thanh tiến độ: hệ thống tự chạy theo giờ bắt đầu → kết thúc
+            if viewModel.showProgressBar, let start = viewModel.progressStart, let end = viewModel.progressEnd, end > start {
+                Spacer().frame(height: 6)
+                ProgressView(timerInterval: start...end, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
+                    .progressViewStyle(.linear)
+                    .tint(viewModel.isExam ? examTextColor : accentColor)
             }
 
-            // 4. Thanh tiến độ ca học (cao 3.5dp, bo góc 2dp, ngay dưới môn hiện tại)
-            if viewModel.showProgressBar {
-                Spacer().frame(height: 5)
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(borderColor)
-                            .frame(height: 3.5)
-                        RoundedRectangle(cornerRadius: 2)
-                            .fill(viewModel.isExam ? examTextColor : accentColor)
-                            .frame(width: geo.size.width * CGFloat(min(max(viewModel.progress, 0.0), 1.0)), height: 3.5)
-                    }
-                }
-                .frame(height: 3.5)
-                Spacer().frame(height: 3)
-            }
-
-            // 5. Dòng đếm ngược đáy: Cỡ 10.5, màu phụ ("Còn N phút")
-            if let countdown = viewModel.countdownIos, !countdown.isEmpty {
-                Text(countdown)
-                    .font(.system(size: 10.5, weight: .regular))
+            // 4. Dòng giờ: "Đến 09:20 · phòng · SBD" / "Lúc 14:40 · phòng" (phòng đứng trước nên không bị cắt)
+            if !viewModel.subInfo.isEmpty {
+                Spacer().frame(height: 4)
+                Text(viewModel.subInfo)
+                    .font(.system(size: 11.5, weight: .regular))
                     .foregroundColor(textSecondary)
                     .lineLimit(1)
             }
@@ -2075,10 +1954,24 @@ struct Today2x2SwiftUIView: View {
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundColor(textSecondary)
                         .lineLimit(1)
-                    Text(nSubject)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(viewModel.isNextExam ? examTextColor : textPrimary)
-                        .lineLimit(1)
+                    // [THI] tên viết tắt …… phòng: phòng luôn đủ, chật thì chỉ cắt tên
+                    HStack(spacing: 4) {
+                        if viewModel.isNextExam {
+                            WidgetExamTag(palette: WidgetPalette(dark: isDark))
+                        }
+                        Text(nSubject)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(textPrimary)
+                            .lineLimit(1)
+                        Spacer(minLength: 6)
+                        if let room = viewModel.nextRoom {
+                            Text(room)
+                                .font(.system(size: 12, weight: .regular))
+                                .foregroundColor(textSecondary)
+                                .lineLimit(1)
+                                .fixedSize()
+                        }
+                    }
                 }
             }
         }
@@ -2969,14 +2862,14 @@ struct LockScreenCircularSwiftUIView: View {
                         .minimumScaleFactor(0.7)
                 }
                 .gaugeStyle(.accessoryCircular)
-            } else if model.hasActiveSession {
-                // Vòng chỉ chạy khi đang học/thi
-                Gauge(value: model.progress, in: 0.0...1.0) {
-                    EmptyView()
-                } currentValueLabel: {
+            } else if model.hasActiveSession, let start = model.ringStart, let end = model.ringEnd {
+                // Vòng chỉ chạy khi đang học/thi; hệ thống tự cho vòng chạy theo thời gian
+                ZStack {
+                    AccessoryWidgetBackground()
+                    ProgressView(timerInterval: start...end, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
+                        .progressViewStyle(.circular)
                     content(maxWidth: 44)
                 }
-                .gaugeStyle(.accessoryCircularCapacity)
             } else {
                 ZStack {
                     AccessoryWidgetBackground()
