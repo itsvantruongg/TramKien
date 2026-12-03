@@ -83,9 +83,12 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
                 val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
                 val day = intent.getIntExtra(EXTRA_DAY_INDEX, -1)
                 if (id != AppWidgetManager.INVALID_APPWIDGET_ID && day in 0..6) {
-                    val pos = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                        .getInt("$DAY_POS_KEY_PREFIX${id}_$day", -1)
-                    if (pos >= 0) {
+                    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    val target = prefs.getInt("$DAY_POS_KEY_PREFIX${id}_$day", -1)
+                    val fill = prefs.getInt("$DAY_FILL_KEY_PREFIX${id}_$day", target)
+                    if (target >= 0) {
+                        val pos = scrollIndexForTop(context, id, target, fill)
+                        prefs.edit().putInt(ANCHOR_KEY_PREFIX + id, fill).apply()
                         val rv = RemoteViews(context.packageName, R.layout.widget_schedule_weekly)
                         rv.setScrollPosition(R.id.widget_weekly_list, pos)
                         appWidgetManager.partiallyUpdateAppWidget(id, rv)
@@ -125,6 +128,31 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
         const val ACTION_WEEKLY_JUMP_DAY = "com.tramkien.hau.ACTION_WEEKLY_JUMP_DAY"
         const val EXTRA_DAY_INDEX = "weekly_day_index"
         const val DAY_POS_KEY_PREFIX = "weekly_daypos_"
+        private const val TOP_KEY_PREFIX = "weekly_top_"
+        const val DAY_FILL_KEY_PREFIX = "weekly_dayfill_"
+
+        /** Chiều cao khung danh sách (dp): chiều cao widget trừ tiêu đề tuần + dải ngày (~92dp) */
+        fun listHeightDp(context: Context, appWidgetId: Int): Int {
+            val h = AppWidgetManager.getInstance(context).getAppWidgetOptions(appWidgetId)
+                ?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+            // trừ thêm 12dp an toàn: chiều cao dòng thật hơi nhỏ hơn ước lượng, thà mốc thấp xuống vài dp còn hơn bị cắt
+            return if (h <= 0) 0 else h - 92 - 12
+        }
+
+        /**
+         * Widget chỉ có lệnh "cuộn tới khi thấy dòng đó": cuộn xuống thì dòng dừng ở mép dưới, cuộn lên thì ở mép trên.
+         * Để [target] nằm ở dòng đầu: khi đi xuống (hoặc giữ nguyên), cuộn tới [fill] — dòng cuối của một khung tính từ [target]
+         * theo chiều cao thật từng dòng; khi đi lên, cuộn thẳng tới [target]. Hướng đoán theo lần cuộn trước
+         * của widget (widget không biết người dùng tự vuốt tới đâu).
+         */
+        fun scrollIndexForTop(context: Context, appWidgetId: Int, target: Int, fill: Int): Int {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val lastTop = prefs.getInt(TOP_KEY_PREFIX + appWidgetId, 0)
+            prefs.edit().putInt(TOP_KEY_PREFIX + appWidgetId, target).apply()
+            // target == lastTop vẫn cuộn tới fill: nếu danh sách đã đúng chỗ thì fill đang ở mép dưới, không nhúc nhích;
+            // nếu danh sách vừa dựng lại từ đầu (lệnh trước chưa kịp chạy) thì đưa target lên dòng đầu
+            return (if (target >= lastTop) fill else target).coerceAtLeast(0)
+        }
         const val ACTION_WEEK_NEXT = "com.tramkien.hau.ACTION_WEEK_NEXT"
 
         private const val PREFS_NAME = "widget_weekly_prefs"
@@ -673,12 +701,33 @@ class WeeklyRemoteViewsFactory(
         scrollToNow()
     }
 
+    /**
+     * Dòng cuối còn vừa khung khi [start] nằm ở dòng đầu, cộng theo chiều cao thật (tiêu đề ngày ~31dp,
+     * môn / ngày trống 28dp; làm tròn lên nên mốc chỉ có thể thấp hơn dòng đầu một chút, không bị khuất).
+     * Gần cuối danh sách không đủ dòng thì trả về dòng cuối cùng.
+     */
+    private fun fillIndex(start: Int): Int {
+        if (start < 0 || items.isEmpty()) return start
+        val listH = WeeklyScheduleWidgetProvider.listHeightDp(context, appWidgetId)
+        if (listH <= 0) return start
+        var used = 0
+        var last = start
+        for (i in start until items.size) {
+            val h = if (items[i] is ListItem.DayHeader) 31 else 28
+            if (used + h > listH) break
+            used += h
+            last = i
+        }
+        return last
+    }
+
     /** Vị trí trong danh sách của từng ngày T2…CN: tiêu đề ngày, hoặc dòng "Không có lịch" chứa ngày đó */
     private fun saveDayPositions() {
         val editor = context.getSharedPreferences("widget_weekly_prefs", Context.MODE_PRIVATE).edit()
         weekDatesIso.forEachIndexed { d, iso ->
             var pos = items.indexOfFirst { it is ListItem.DayHeader && it.dateIso == iso }
             if (pos < 0) pos = items.indexOfFirst { it is ListItem.MergedEmptyDays && it.dateIso >= iso }
+            editor.putInt(WeeklyScheduleWidgetProvider.DAY_FILL_KEY_PREFIX + "${appWidgetId}_$d", fillIndex(pos))
             editor.putInt(WeeklyScheduleWidgetProvider.DAY_POS_KEY_PREFIX + "${appWidgetId}_$d", pos)
         }
         editor.apply()
@@ -703,10 +752,15 @@ class WeeklyRemoteViewsFactory(
         if (anchor < 0) anchor = items.indexOfLast { it is ListItem.SessionRow && it.isToday }
         if (anchor < 0) anchor = items.indexOfFirst { dateOf(it) >= todayIso }
         if (anchor < 0) return
-        val prev = items.getOrNull(anchor - 1)
-        if (prev is ListItem.DayHeader && prev.dateIso == dateOf(items[anchor])) anchor -= 1
+        // Mốc thuộc hôm nay: đưa chữ "Hôm nay" (tiêu đề ngày) lên dòng đầu
+        val headerIdx = items.indexOfFirst { it is ListItem.DayHeader && it.dateIso == dateOf(items[anchor]) }
+        if (headerIdx in 0 until anchor) anchor = headerIdx
+        // Đưa "Hôm nay" lên dòng đầu (trừ khi gần cuối danh sách không kéo lên được).
+        // Bản cập nhật đầy đủ dựng lại danh sách từ đầu nên luôn dùng vị trí "cuộn xuống" (fill).
+        val fill = fillIndex(anchor)
+        anchor = WeeklyScheduleWidgetProvider.scrollIndexForTop(context, appWidgetId, anchor, fill)
         context.getSharedPreferences("widget_weekly_prefs", Context.MODE_PRIVATE).edit()
-            .putInt(WeeklyScheduleWidgetProvider.ANCHOR_KEY_PREFIX + appWidgetId, anchor).apply()
+            .putInt(WeeklyScheduleWidgetProvider.ANCHOR_KEY_PREFIX + appWidgetId, fill).apply()
         try {
             val rv = RemoteViews(context.packageName, R.layout.widget_schedule_weekly)
             rv.setScrollPosition(R.id.widget_weekly_list, anchor)

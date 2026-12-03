@@ -2306,7 +2306,8 @@ struct MonthToday4x2SwiftUIView: View {
                                                 .lineLimit(1)
                                                 .minimumScaleFactor(0.85)
                                         }
-                                        HStack(alignment: .firstTextBaseline, spacing: 3) {
+                                        // Nhãn THI căn giữa theo chiều dọc với tên môn
+                                        HStack(alignment: .center, spacing: 3) {
                                             if r.isExam {
                                                 WidgetExamTag(palette: p)
                                             }
@@ -2457,9 +2458,11 @@ struct ThreeDays4x2SwiftUIView: View {
                                                 .minimumScaleFactor(0.85)
                                         }
                                     }
-                                    HStack(alignment: .firstTextBaseline, spacing: 3 * k) {
+                                    // Nhãn THI căn theo hàng đầu của tên môn (tên có thể 2 hàng), không theo chân chữ
+                                    HStack(alignment: .top, spacing: 3 * k) {
                                         if r.isExam {
                                             WidgetExamTag(palette: p, scale: k)
+                                                .padding(.top, 0.5 * k)
                                         }
                                         Text(r.name)
                                             .font(.system(size: 11 * k, weight: .medium))
@@ -2658,7 +2661,7 @@ struct Weekly4x4SwiftUIView: View {
                             let markerStroke: Color = s.isNow ? accentColor : barColor
 
                             Link(destination: URL(string: s.deepLink) ?? URL(string: "tramkien://schedule")!) {
-                            HStack(alignment: .center, spacing: isAdaptive ? 8 : 6) {
+                            HStack(alignment: .center, spacing: isAdaptive ? 5 : 6) {
                                 VStack(spacing: 0) {
                                     Rectangle().fill(hasPrev ? lineColor : Color.clear).frame(width: 1.5).frame(maxHeight: .infinity)
                                     ZStack {
@@ -2675,7 +2678,7 @@ struct Weekly4x4SwiftUIView: View {
                                 Text(s.timeStr)
                                     .font(.system(size: isAdaptive ? 12 : 11, weight: .medium))
                                     .foregroundColor(s.isPast ? textDimmed : textSecondary)
-                                    .frame(width: isAdaptive ? 42 : 34, alignment: .leading)
+                                    .frame(width: isAdaptive ? 36 : 34, alignment: .leading)
 
                                 Text(s.displayTitle)
                                     .font(.system(size: isAdaptive ? 13.5 : 11, weight: s.isExam ? .semibold : .medium))
@@ -2683,7 +2686,7 @@ struct Weekly4x4SwiftUIView: View {
                                     .lineLimit(1)
                                     .truncationMode(.tail)
 
-                                Spacer()
+                                Spacer(minLength: 6)
 
                                 if !s.roomStr.isEmpty {
                                     Text(s.roomStr)
@@ -2698,8 +2701,8 @@ struct Weekly4x4SwiftUIView: View {
                             let parts = empty.displayTitle.components(separatedBy: ":")
                             let dayLabel = parts.first?.trimmingCharacters(in: .whitespaces) ?? ""
                             let statusLabel = parts.count > 1 ? parts.dropFirst().joined(separator: ":").trimmingCharacters(in: .whitespaces) : "Không có lịch"
-                            let dayColWidth: CGFloat = isAdaptive ? 53.5 : 43.0
-                            HStack(alignment: .center, spacing: isAdaptive ? 8 : 6) {
+                            let dayColWidth: CGFloat = isAdaptive ? 49 : 43.0
+                            HStack(alignment: .center, spacing: isAdaptive ? 5 : 6) {
                                 Text(dayLabel)
                                     .font(.system(size: isAdaptive ? 12 : 11, weight: .regular))
                                     .foregroundColor(textSecondary)
