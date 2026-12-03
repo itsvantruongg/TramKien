@@ -25,9 +25,10 @@ class WidgetPalette(val dark: Boolean) {
     val exam: Int = Color.parseColor(if (dark) "#FF9A8F" else "#B42318")
     val examTint: Int = Color.parseColor(if (dark) "#3B2523" else "#FDECEA")
     val ok: Int = Color.parseColor(if (dark) "#6FD39A" else "#1E7A46")
+    /** 8 màu lạnh cho môn học (màu đỏ/ấm chỉ dành cho lịch thi), dùng chung mọi widget */
     private val subjects: List<Int> = (
-        if (dark) listOf("#7FAEFF", "#4FD1A1", "#B79BFF", "#4FD3E0", "#FFA36B", "#F48FC6", "#C3D15A", "#97A8FF")
-        else listOf("#2F6FDB", "#11845B", "#7A4FD6", "#0B7F8E", "#C2410C", "#B5367A", "#5F6E0E", "#3D57E0")
+        if (dark) listOf("#7FAEFF", "#4FD1A1", "#B79BFF", "#5EEAD4", "#67E8F9", "#A5B4FC", "#7DD3FC", "#D8B4FE")
+        else listOf("#2563EB", "#059669", "#7C3AED", "#0D9488", "#0891B2", "#4338CA", "#0369A1", "#9333EA")
         ).map { Color.parseColor(it) }
 
     /** Ngày của tháng trước/sau trong lưới tháng: chữ và chấm mờ */

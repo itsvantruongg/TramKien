@@ -19,7 +19,12 @@
             android:orientation="vertical"
             android:padding="12dp">
 
-            <!-- 1. Nhãn trạng thái (cỡ 11, font vừa 500) -->
+            <!-- 1. Nhãn "Hôm nay · " (chữ phụ) + trạng thái "Sắp học/Đang học" (xanh) hoặc "Sắp thi/Đang thi" (đỏ) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
             <TextView
                 android:id="@+id/widget_status_label"
                 android:layout_width="wrap_content"
@@ -54,6 +59,7 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:visibility="gone" />
+            </LinearLayout>
 
             <!-- Session Content Area -->
             <LinearLayout
@@ -100,7 +106,7 @@
                     android:progress="0"
                     android:visibility="gone" />
 
-                <!-- 4. Dòng giờ: "Đến 09:20 · phòng · SBD" / "Lúc 14:40 · phòng" — phòng đứng trước nên không bị cắt -->
+                <!-- 4. Dòng giờ: "Đến 09:20 · phòng" / "Lúc 14:40 · phòng" -->
                 <TextView
                     android:id="@+id/widget_sub_info"
                     android:layout_width="match_parent"

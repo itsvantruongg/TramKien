@@ -668,29 +668,6 @@ class WeeklyRemoteViewsFactory(
     private var weekDatesIso: List<String> = emptyList()
     private var isAdaptiveMode = false
 
-    // Bảng 8 màu Text/Bar chuẩn phân biệt rõ rệt (Vibrant & High Contrast - Cool Tones cho môn học)
-    private val subjectColorsLight = intArrayOf(
-        Color.parseColor("#2563EB"), // 0 - Blue
-        Color.parseColor("#059669"), // 1 - Emerald
-        Color.parseColor("#7C3AED"), // 2 - Violet
-        Color.parseColor("#0D9488"), // 3 - Teal (thay cho Amber để độc quyền màu ấm cho lịch thi)
-        Color.parseColor("#0891B2"), // 4 - Cyan
-        Color.parseColor("#0284C7"), // 5 - Sky (thay cho Rose để độc quyền màu ấm cho lịch thi)
-        Color.parseColor("#0369A1"), // 6 - Ocean Blue (thay cho Slate để màu xám chỉ dành cho môn đã qua)
-        Color.parseColor("#4F46E5")  // 7 - Indigo
-    )
-
-    private val subjectColorsDark = intArrayOf(
-        Color.parseColor("#93C5FD"), // 0 - Blue light
-        Color.parseColor("#6EE7B7"), // 1 - Emerald light
-        Color.parseColor("#C4B5FD"), // 2 - Violet light
-        Color.parseColor("#5EEAD4"), // 3 - Teal light
-        Color.parseColor("#67E8F9"), // 4 - Cyan light
-        Color.parseColor("#7DD3FC"), // 5 - Sky light
-        Color.parseColor("#7DD3FC"), // 6 - Ocean Blue light
-        Color.parseColor("#A5B4FC")  // 7 - Indigo light
-    )
-
     override fun onCreate() {
         buildItems()
     }
@@ -956,7 +933,7 @@ class WeeklyRemoteViewsFactory(
                         isNow -> p.acc
                         item.isPast -> if (p.dark) Color.parseColor("#444441") else Color.parseColor("#D3D1C7")
                         item.isExam -> Color.parseColor("#EF4444")
-                        else -> (if (p.dark) subjectColorsDark else subjectColorsLight)[item.colorIndex.coerceIn(0, 7)]
+                        else -> p.subject(item.colorIndex)
                     }
                 }
                 rv.setImageViewResource(R.id.item_marker, if (isNow || item.isPast) R.drawable.widget_tl_dot else R.drawable.widget_tl_ring)

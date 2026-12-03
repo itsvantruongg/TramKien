@@ -168,8 +168,6 @@ struct Today2x2ViewModel {
         self.isNextExam = isNextExam
     }
 
-    /// Đang học/thi (nhãn màu nhấn hoặc đỏ); sắp học/thi thì chữ phụ
-    var isCurrent: Bool = false
     /// Thanh tiến độ do hệ thống tự chạy theo giờ bắt đầu → kết thúc (không cần vẽ lại)
     var progressStart: Date? = nil
     var progressEnd: Date? = nil
@@ -460,7 +458,7 @@ func evaluateToday2x2(snapshot: SnapshotPayload?, at date: Date) -> Today2x2View
         .sorted { ($0.kind == "exam" ? 0 : 1, $0.startMs) < ($1.kind == "exam" ? 0 : 1, $1.startMs) }
         .first
     guard let s = active ?? sessions.filter({ $0.startMs > nowMs && $0.startMs <= deadlineMs }).sorted(by: examFirst).first else {
-        var model = Today2x2ViewModel(
+        return Today2x2ViewModel(
             stateType: "emptyDay",
             statusLabel: "Hôm nay",
             subjectName: "Không có lịch 7 ngày tới",
@@ -473,8 +471,6 @@ func evaluateToday2x2(snapshot: SnapshotPayload?, at date: Date) -> Today2x2View
             endEstimated: false,
             deepLinkUrl: "tramkien://schedule?date=\(todayIso)"
         )
-        model.isCurrent = false
-        return model
     }
 
     let isExam = s.kind == "exam"
@@ -482,7 +478,7 @@ func evaluateToday2x2(snapshot: SnapshotPayload?, at date: Date) -> Today2x2View
     let isEndEstimated = s.endEstimated == true
     let event = isCurrent ? (isExam ? "Đang thi" : "Đang học") : (isExam ? "Sắp thi" : "Sắp học")
 
-    // Dòng giờ: "Đến 09:20 · phòng · SBD 105" / "Lúc 14:40 · phòng"; phòng đứng trước SBD nên không bị cắt
+    // Dòng giờ: "Đến 09:20 · phòng" / "Lúc 14:40 · phòng"
     var parts: [String] = []
     if isCurrent {
         parts.append(isEndEstimated ? "Từ \(timeFormatter.string(from: dateOf(s.startMs)))" : "Đến \(timeFormatter.string(from: dateOf(s.endMs)))")
@@ -491,7 +487,6 @@ func evaluateToday2x2(snapshot: SnapshotPayload?, at date: Date) -> Today2x2View
     }
     let room = s.room.trimmingCharacters(in: .whitespaces)
     if !room.isEmpty { parts.append(room) }
-    if isExam, let seat = s.seat?.trimmingCharacters(in: .whitespaces), !seat.isEmpty { parts.append("SBD \(seat)") }
 
     let deepLink = "tramkien://schedule?date=\(isoFormatter.string(from: dateOf(s.startMs)))&sessionId=\(s.id)"
 
@@ -526,7 +521,6 @@ func evaluateToday2x2(snapshot: SnapshotPayload?, at date: Date) -> Today2x2View
         nextSessionSubject: nextSubject,
         isNextExam: isNextExam
     )
-    model.isCurrent = isCurrent
     if showProgress {
         model.progressStart = dateOf(s.startMs)
         model.progressEnd = dateOf(s.endMs)
@@ -1243,30 +1237,6 @@ struct LockScreenRectangularViewModel {
     }
 }
 
-struct LockScreenCircularViewModel {
-    let centerText: String
-    let progress: Double
-    let hasActiveSession: Bool
-    let deepLinkUrl: String
-    /// Bố cục mới: biểu tượng + giờ / tên viết tắt / "còn 140p" · "sau 25p" · "Ngày mai"
-    var topTime: String = ""
-    var name: String = ""
-    var bottom: String = ""
-    var icon: LockIcon = .none
-    /// Vòng tiến độ do hệ thống tự chạy theo giờ bắt đầu → kết thúc
-    var ringStart: Date? = nil
-    var ringEnd: Date? = nil
-
-    static func placeholder() -> LockScreenCircularViewModel {
-        LockScreenCircularViewModel(
-            centerText: "--:--",
-            progress: 0.0,
-            hasActiveSession: false,
-            deepLinkUrl: "tramkien://schedule"
-        )
-    }
-}
-
 struct LockScreenInlineViewModel {
     let text: String
     let deepLinkUrl: String
@@ -1280,7 +1250,7 @@ struct LockScreenInlineViewModel {
     }
 }
 
-// MARK: - Lock Screen: trạng thái chung cho widget tròn / chữ nhật / một dòng
+// MARK: - Lock Screen: trạng thái chung cho widget chữ nhật / một dòng
 // Đang học/thi: chỉ môn hiện tại (không báo môn kế). Giờ trống: môn kế trong ngày. Học xong: ngày học tiếp theo.
 
 private struct LockScreenState {
@@ -1289,7 +1259,6 @@ private struct LockScreenState {
     let session: SnapshotSessionPayload?
     let dayLabel: String
     let minutes: Int
-    let progress: Double
     let nextDaySubjectCount: Int
 }
 
@@ -1330,16 +1299,14 @@ private func lockScreenState(snapshot: SnapshotPayload?, at date: Date) -> LockS
         .filter({ $0.startMs <= nowMs && nowMs < $0.endMs })
         .sorted(by: { ($0.kind == "exam" ? 0 : 1, $0.startMs) < ($1.kind == "exam" ? 0 : 1, $1.startMs) })
         .first {
-        let total = Double(max(1, cur.endMs - cur.startMs))
         return LockScreenState(kind: .current, session: cur, dayLabel: "",
                                minutes: Int((cur.endMs - nowMs + 59_999) / 60_000),
-                               progress: min(1, max(0, Double(nowMs - cur.startMs) / total)),
                                nextDaySubjectCount: 0)
     }
     if let up = today.first(where: { $0.startMs > nowMs }) {
         return LockScreenState(kind: .upcoming, session: up, dayLabel: "",
                                minutes: Int((up.startMs - nowMs + 59_999) / 60_000),
-                               progress: 0, nextDaySubjectCount: 0)
+                               nextDaySubjectCount: 0)
     }
     for offset in 1...7 {
         let start = todayStart + Int64(offset) * dayMs
@@ -1352,10 +1319,10 @@ private func lockScreenState(snapshot: SnapshotPayload?, at date: Date) -> LockS
             let weekday = calendar.component(.weekday, from: Date(timeIntervalSince1970: Double(start) / 1000.0))
             label = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"][max(0, min(6, weekday - 1))]
         }
-        return LockScreenState(kind: .nextDay, session: first, dayLabel: label, minutes: 0, progress: 0,
+        return LockScreenState(kind: .nextDay, session: first, dayLabel: label, minutes: 0,
                                nextDaySubjectCount: Set(list.map { $0.subject }).count)
     }
-    return LockScreenState(kind: .none, session: nil, dayLabel: "", minutes: 0, progress: 0, nextDaySubjectCount: 0)
+    return LockScreenState(kind: .none, session: nil, dayLabel: "", minutes: 0, nextDaySubjectCount: 0)
 }
 
 private func lockDeepLink(_ s: SnapshotSessionPayload?) -> String {
@@ -1395,35 +1362,6 @@ func evaluateLockScreenRectangular(snapshot: SnapshotPayload?, at date: Date) ->
         deepLinkUrl: lockDeepLink(s)
     )
     model.icon = isExam ? .exam : .book
-    return model
-}
-
-func evaluateLockScreenCircular(snapshot: SnapshotPayload?, at date: Date) -> LockScreenCircularViewModel {
-    guard let state = lockScreenState(snapshot: snapshot, at: date) else { return .placeholder() }
-    guard let s = state.session else {
-        var model = LockScreenCircularViewModel(centerText: "Hết lịch", progress: 0, hasActiveSession: false,
-                                                deepLinkUrl: "tramkien://schedule")
-        model.name = "Hết lịch"
-        return model
-    }
-    let bottom: String
-    switch state.kind {
-    case .current: bottom = s.endEstimated == true ? "" : "đến \(lockClock(s.endMs))"
-    case .upcoming: bottom = "Hôm nay"
-    default: bottom = state.dayLabel
-    }
-    let name = lockShortName(s)
-    var model = LockScreenCircularViewModel(centerText: name, progress: state.progress,
-                                            hasActiveSession: state.kind == .current,
-                                            deepLinkUrl: lockDeepLink(s))
-    model.topTime = lockClock(s.startMs)
-    if state.kind == .current, s.endEstimated != true, s.endMs > s.startMs {
-        model.ringStart = Date(timeIntervalSince1970: Double(s.startMs) / 1000.0)
-        model.ringEnd = Date(timeIntervalSince1970: Double(s.endMs) / 1000.0)
-    }
-    model.name = name
-    model.bottom = bottom
-    model.icon = s.kind == "exam" ? .exam : .book
     return model
 }
 
@@ -1475,7 +1413,6 @@ struct ScheduleWidgetEntry: TimelineEntry {
     let threeDays4x2: ThreeDays4x2ViewModel
     let weekly4x4: Weekly4x4ViewModel
     let lockScreenRectangular: LockScreenRectangularViewModel
-    let lockScreenCircular: LockScreenCircularViewModel
     let lockScreenInline: LockScreenInlineViewModel
     let layoutMode: String
 }
@@ -1529,7 +1466,6 @@ struct ScheduleTimelineProvider: TimelineProvider {
         let t3d = needsThreeDays ? evaluateThreeDays4x2(snapshot: snapshot, at: d) : ThreeDays4x2ViewModel.placeholder()
         let w4x4 = needsWeek ? evaluateWeekly4x4(snapshot: snapshot, at: d, pageOffset: weeklyPageOffset) : Weekly4x4ViewModel.placeholder()
         let lRect = family == .accessoryRectangular ? evaluateLockScreenRectangular(snapshot: snapshot, at: d) : LockScreenRectangularViewModel.placeholder()
-        let lCirc = family == .accessoryCircular ? evaluateLockScreenCircular(snapshot: snapshot, at: d) : LockScreenCircularViewModel.placeholder()
         let lInln = family == .accessoryInline ? evaluateLockScreenInline(snapshot: snapshot, at: d) : LockScreenInlineViewModel.placeholder()
 
         return ScheduleWidgetEntry(
@@ -1559,7 +1495,6 @@ struct ScheduleTimelineProvider: TimelineProvider {
             threeDays4x2: t3d,
             weekly4x4: w4x4,
             lockScreenRectangular: lRect,
-            lockScreenCircular: lCirc,
             lockScreenInline: lInln,
             layoutMode: variant == .month ? "month_today" : "three_days"
         )
@@ -1596,7 +1531,6 @@ struct ScheduleTimelineProvider: TimelineProvider {
             context.family == .systemMedium ||
             context.family == .systemLarge ||
             context.family == .accessoryRectangular ||
-            context.family == .accessoryCircular ||
             context.family == .accessoryInline
         if isTimelineDynamic {
             let snapshot = readSnapshotFromAppGroup()
@@ -1739,7 +1673,6 @@ struct ScheduleTimelineProvider: TimelineProvider {
         let weekly4x4Model = evaluateWeekly4x4(snapshot: snapshot, at: Date())
 
         var lockScreenRectModel = evaluateLockScreenRectangular(snapshot: snapshot, at: Date())
-        var lockScreenCircModel = evaluateLockScreenCircular(snapshot: snapshot, at: Date())
         var lockScreenInlnModel = evaluateLockScreenInline(snapshot: snapshot, at: Date())
 
         // Fallback cho Lock Screen nếu snapshot chưa có nhưng scheduleData có dữ liệu
@@ -1757,12 +1690,6 @@ struct ScheduleTimelineProvider: TimelineProvider {
                     endEstimated: false,
                     deepLinkUrl: "tramkien://schedule"
                 )
-                lockScreenCircModel = LockScreenCircularViewModel(
-                    centerText: fc.timeSlot.isEmpty ? "\(todayClasses.count) môn" : fc.timeSlot,
-                    progress: 0.0,
-                    hasActiveSession: true,
-                    deepLinkUrl: "tramkien://schedule"
-                )
                 let inlineText = fc.room.isEmpty ? "\(timeLine) \(fc.courseName)" : "\(timeLine) \(fc.courseName) · \(fc.room)"
                 lockScreenInlnModel = LockScreenInlineViewModel(
                     text: inlineText,
@@ -1775,12 +1702,6 @@ struct ScheduleTimelineProvider: TimelineProvider {
                     line3: nil,
                     isExam: false,
                     endEstimated: false,
-                    deepLinkUrl: "tramkien://schedule"
-                )
-                lockScreenCircModel = LockScreenCircularViewModel(
-                    centerText: "0 môn",
-                    progress: 0.0,
-                    hasActiveSession: false,
                     deepLinkUrl: "tramkien://schedule"
                 )
                 lockScreenInlnModel = LockScreenInlineViewModel(
@@ -1818,7 +1739,6 @@ struct ScheduleTimelineProvider: TimelineProvider {
             threeDays4x2: threeDays4x2Model,
             weekly4x4: weekly4x4Model,
             lockScreenRectangular: lockScreenRectModel,
-            lockScreenCircular: lockScreenCircModel,
             lockScreenInline: lockScreenInlnModel,
             layoutMode: effectiveLayout
         )
@@ -1901,18 +1821,21 @@ struct Today2x2SwiftUIView: View {
         let accentColor = isDark ? (Color(hex: "#85B7EB") ?? Color.blue) : (Color(hex: "#185FA5") ?? Color.blue)
         let examTextColor = isDark ? (Color(hex: "#F7C1C1") ?? Color.red) : (Color(hex: "#791F1F") ?? Color.red)
 
-        let labelColor: Color = {
-            guard viewModel.hasSession else { return textSecondary }
-            if viewModel.isExam { return examTextColor }
-            return viewModel.isCurrent ? accentColor : textSecondary
+        // "Hôm nay · " chữ phụ, phần trạng thái xanh khi học / đỏ khi thi
+        let labelText: Text = {
+            let label = viewModel.statusLabel
+            guard viewModel.hasSession, let r = label.range(of: " · ", options: .backwards) else {
+                return Text(label).foregroundColor(textSecondary)
+            }
+            return Text(label[..<r.upperBound]).foregroundColor(textSecondary)
+                + Text(label[r.upperBound...]).foregroundColor(viewModel.isExam ? examTextColor : accentColor)
         }()
 
         VStack(alignment: .leading, spacing: 0) {
             // 1. Nhãn trạng thái (cỡ 11, font vừa 500)
             if !viewModel.statusLabel.isEmpty {
-                Text(viewModel.statusLabel)
+                labelText
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(labelColor)
                     .lineLimit(1)
                 Spacer().frame(height: 6)
             }
@@ -1932,7 +1855,7 @@ struct Today2x2SwiftUIView: View {
                     .tint(viewModel.isExam ? examTextColor : accentColor)
             }
 
-            // 4. Dòng giờ: "Đến 09:20 · phòng · SBD" / "Lúc 14:40 · phòng" (phòng đứng trước nên không bị cắt)
+            // 4. Dòng giờ: "Đến 09:20 · phòng" / "Lúc 14:40 · phòng"
             if !viewModel.subInfo.isEmpty {
                 Spacer().frame(height: 4)
                 Text(viewModel.subInfo)
@@ -2020,9 +1943,10 @@ struct WidgetPalette {
         exam = dark ? c("#FF9A8F") : c("#B42318")
         examTint = dark ? c("#3B2523") : c("#FDECEA")
         ok = dark ? c("#6FD39A") : c("#1E7A46")
+        // 8 màu lạnh cho môn học (màu đỏ/ấm chỉ dành cho lịch thi), dùng chung mọi widget
         subjects = (dark
-            ? ["#7FAEFF", "#4FD1A1", "#B79BFF", "#4FD3E0", "#FFA36B", "#F48FC6", "#C3D15A", "#97A8FF"]
-            : ["#2F6FDB", "#11845B", "#7A4FD6", "#0B7F8E", "#C2410C", "#B5367A", "#5F6E0E", "#3D57E0"]).map { c($0) }
+            ? ["#7FAEFF", "#4FD1A1", "#B79BFF", "#5EEAD4", "#67E8F9", "#A5B4FC", "#7DD3FC", "#D8B4FE"]
+            : ["#2563EB", "#059669", "#7C3AED", "#0D9488", "#0891B2", "#4338CA", "#0369A1", "#9333EA"]).map { c($0) }
     }
 
     func subject(_ index: Int) -> Color {
@@ -2439,27 +2363,6 @@ struct Weekly4x4SwiftUIView: View {
         let accentOn = isDark ? (Color(hex: "#042C53") ?? Color.black) : Color.white
         let examColor = isDark ? (Color(hex: "#F7C1C1") ?? Color.red) : (Color(hex: "#791F1F") ?? Color.red)
 
-        let lightColors: [(bg: Color, text: Color)] = [
-            (Color(hex: "#EFF6FF") ?? .blue, Color(hex: "#2563EB") ?? .blue),
-            (Color(hex: "#ECFDF5") ?? .green, Color(hex: "#059669") ?? .green),
-            (Color(hex: "#F5F3FF") ?? .purple, Color(hex: "#7C3AED") ?? .purple),
-            (Color(hex: "#F0FDFA") ?? .teal, Color(hex: "#0D9488") ?? .teal),
-            (Color(hex: "#ECFEFF") ?? .teal, Color(hex: "#0891B2") ?? .teal),
-            (Color(hex: "#F0F9FF") ?? .blue, Color(hex: "#0284C7") ?? .blue),
-            (Color(hex: "#F0F9FF") ?? .blue, Color(hex: "#0369A1") ?? .blue),
-            (Color(hex: "#EEF2FF") ?? .indigo, Color(hex: "#4F46E5") ?? .indigo),
-        ]
-        let darkColors: [(bg: Color, text: Color)] = [
-            (Color(hex: "#1E3A8A") ?? .blue, Color(hex: "#60A5FA") ?? .blue),
-            (Color(hex: "#064E3B") ?? .green, Color(hex: "#34D399") ?? .green),
-            (Color(hex: "#4C1D95") ?? .purple, Color(hex: "#A78BFA") ?? .purple),
-            (Color(hex: "#134E4A") ?? .teal, Color(hex: "#2DD4BF") ?? .teal),
-            (Color(hex: "#164E63") ?? .teal, Color(hex: "#22D3EE") ?? .teal),
-            (Color(hex: "#0C4A6E") ?? .blue, Color(hex: "#38BDF8") ?? .blue),
-            (Color(hex: "#0C4A6E") ?? .blue, Color(hex: "#38BDF8") ?? .blue),
-            (Color(hex: "#312E81") ?? .indigo, Color(hex: "#818CF8") ?? .indigo),
-        ]
-
         VStack(alignment: .leading, spacing: 6) {
             // 1. Dòng tiêu đề: "Tuần dd/MM – dd/MM"
             HStack {
@@ -2546,9 +2449,7 @@ struct Weekly4x4SwiftUIView: View {
                                 } else if s.isExam {
                                     return Color(hex: "#E24B4A") ?? .red
                                 } else {
-                                    let palette = isDark ? darkColors : lightColors
-                                    let safeIdx = min(max(s.colorIndex, 0), 7)
-                                    return palette[safeIdx].text
+                                    return WidgetPalette(dark: isDark).subject(s.colorIndex)
                                 }
                             }()
                             let titleColor: Color = {
@@ -2810,78 +2711,6 @@ struct LockScreenRectangularSwiftUIView: View {
     }
 }
 
-struct LockScreenCircularSwiftUIView: View {
-    let model: LockScreenCircularViewModel
-
-    /// Tên viết tắt tự thu nhỏ theo độ dài, tối đa 2 dòng (logic viết tắt giữ nguyên)
-    private var nameSize: CGFloat {
-        let n = model.name.count
-        if n <= 6 { return 13 }
-        if n <= 9 { return 11.5 }
-        if n <= 12 { return 10.5 }
-        return 9.5
-    }
-
-    /// Có vòng tiến độ thì khối chữ thu hẹp để nằm gọn trong vòng
-    private func content(maxWidth: CGFloat) -> some View {
-        VStack(spacing: 1) {
-            if !model.topTime.isEmpty {
-                HStack(spacing: 2) {
-                    if let symbol = model.icon.systemName {
-                        Image(systemName: symbol)
-                            .font(.system(size: 8, weight: .bold))
-                    }
-                    Text(model.topTime)
-                        .font(.system(size: 9.5, weight: .bold))
-                        .monospacedDigit()
-                }
-            }
-            Text(model.name)
-                .font(.system(size: nameSize, weight: .heavy))
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-                .multilineTextAlignment(.center)
-            if !model.bottom.isEmpty {
-                Text(model.bottom)
-                    .font(.system(size: 8.5, weight: .semibold))
-                    .lineLimit(1)
-            }
-        }
-        .frame(maxWidth: maxWidth)
-    }
-
-    var body: some View {
-        Group {
-            if model.name.isEmpty {
-                // Chưa có dữ liệu (bố cục cũ)
-                Gauge(value: model.progress, in: 0.0...1.0) {
-                    Image(systemName: "calendar")
-                } currentValueLabel: {
-                    Text(model.centerText)
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .minimumScaleFactor(0.7)
-                }
-                .gaugeStyle(.accessoryCircular)
-            } else if model.hasActiveSession, let start = model.ringStart, let end = model.ringEnd {
-                // Vòng chỉ chạy khi đang học/thi; hệ thống tự cho vòng chạy theo thời gian
-                ZStack {
-                    AccessoryWidgetBackground()
-                    ProgressView(timerInterval: start...end, countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
-                        .progressViewStyle(.circular)
-                    content(maxWidth: 44)
-                }
-            } else {
-                ZStack {
-                    AccessoryWidgetBackground()
-                    content(maxWidth: 52)
-                }
-            }
-        }
-        .widgetAccentable()
-        .widgetURL(URL(string: model.deepLinkUrl))
-    }
-}
-
 struct LockScreenInlineSwiftUIView: View {
     let model: LockScreenInlineViewModel
 
@@ -2915,7 +2744,7 @@ struct ScheduleWidgetView: View {
 
     private var isAccessoryFamily: Bool {
         if #available(iOSApplicationExtension 16.0, *) {
-            return family == .accessoryRectangular || family == .accessoryCircular || family == .accessoryInline
+            return family == .accessoryRectangular || family == .accessoryInline
         }
         return false
     }
@@ -2925,8 +2754,6 @@ struct ScheduleWidgetView: View {
         switch family {
         case .accessoryRectangular:
             LockScreenRectangularSwiftUIView(model: entry.lockScreenRectangular)
-        case .accessoryCircular:
-            LockScreenCircularSwiftUIView(model: entry.lockScreenCircular)
         case .accessoryInline:
             LockScreenInlineSwiftUIView(model: entry.lockScreenInline)
         default:
@@ -3315,7 +3142,6 @@ struct ScheduleWidget: Widget {
             .systemMedium,
             .systemLarge,
             .accessoryRectangular,
-            .accessoryCircular,
             .accessoryInline
         ])
     }
@@ -3385,7 +3211,6 @@ struct TramKienLockWidget: Widget {
         .description("Xem nhanh môn học trên màn hình khóa (iOS 16+).")
         .supportedFamilies([
             .accessoryRectangular,
-            .accessoryCircular,
             .accessoryInline
         ])
     }

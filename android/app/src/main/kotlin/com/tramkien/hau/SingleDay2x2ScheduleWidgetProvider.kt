@@ -33,7 +33,7 @@ import java.util.TimeZone
  * 3. So sánh startMs, endMs với now để tính trạng thái current, upcoming, past.
  * 4. Thứ tự ưu tiên 5 cấp chuẩn Mục 3.1 & 3.6.
  * 5. Thanh tiến độ 4dp (ẩn nếu endEstimated == true).
- * 6. Dòng giờ "Đến HH:mm" khi đang học/thi, "Lúc HH:mm" khi sắp tới (kèm phòng, SBD).
+ * 6. Dòng giờ "Đến HH:mm" khi đang học/thi, "Lúc HH:mm" khi sắp tới (kèm phòng).
  * 7. AlarmManager.setAndAllowWhileIdle cập nhật đúng mốc giờ tiếp theo.
  * 8. Deep link tramkien://schedule?date=yyyy-MM-dd&sessionId=...
  * 9. Tuyệt đối không vi phạm AC-08 (không hardcode mốc giờ dạng \\b\\d{1,2}:\\d{2}\\b).
@@ -205,16 +205,14 @@ class SingleDay2x2ScheduleWidgetProvider : AppWidgetProvider() {
                 }
                 views.setViewVisibility(R.id.widget_empty_container, View.GONE)
                 views.setViewVisibility(R.id.widget_session_content, View.VISIBLE)
-                // Nhãn "Hôm nay · Đang học": màu nhấn khi đang học, đỏ khi thi, chữ phụ khi sắp học
-                val labelId = when {
-                    isExam -> R.id.widget_status_label_exam
-                    isCurrent -> R.id.widget_status_label_accent
-                    else -> R.id.widget_status_label
-                }
-                for (id in intArrayOf(R.id.widget_status_label, R.id.widget_status_label_accent, R.id.widget_status_label_exam)) {
-                    views.setViewVisibility(id, if (id == labelId) View.VISIBLE else View.GONE)
-                }
-                views.setTextViewText(labelId, "${dayLabel(main.startMs)} · $event")
+                // Nhãn: "Hôm nay · " chữ phụ, trạng thái xanh khi học / đỏ khi thi
+                val eventId = if (isExam) R.id.widget_status_label_exam else R.id.widget_status_label_accent
+                val otherEventId = if (isExam) R.id.widget_status_label_accent else R.id.widget_status_label_exam
+                views.setViewVisibility(R.id.widget_status_label, View.VISIBLE)
+                views.setTextViewText(R.id.widget_status_label, "${dayLabel(main.startMs)} · ")
+                views.setViewVisibility(eventId, View.VISIBLE)
+                views.setTextViewText(eventId, event)
+                views.setViewVisibility(otherEventId, View.GONE)
 
                 // Tên môn đầy đủ, tối đa 2 hàng
                 views.setTextViewText(R.id.widget_subject_name, truncatePreserveSuffix(main.subject, 40))
@@ -230,7 +228,7 @@ class SingleDay2x2ScheduleWidgetProvider : AppWidgetProvider() {
                 }
                 if (showProgress) views.setProgressBar(barId, 100, progressPercent, false)
 
-                // Dòng giờ: "Đến 09:20 · phòng · SBD 105" / "Lúc 14:40 · phòng"; phòng đứng trước SBD nên không bị cắt
+                // Dòng giờ: "Đến 09:20 · phòng" / "Lúc 14:40 · phòng"
                 val timeText = when {
                     isCurrent && main.endEstimated -> "Từ ${timeFormat.format(Date(main.startMs))}"
                     isCurrent -> "Đến ${timeFormat.format(Date(main.endMs))}"
@@ -238,7 +236,6 @@ class SingleDay2x2ScheduleWidgetProvider : AppWidgetProvider() {
                 }
                 val parts = mutableListOf(timeText)
                 if (main.room.trim().isNotEmpty()) parts.add(main.room.trim())
-                if (isExam && !main.seat.isNullOrBlank()) parts.add("SBD ${main.seat.trim()}")
                 views.setTextViewText(R.id.widget_sub_info, parts.joinToString(" · "))
 
                 val dateIso = dateFormatIso.format(Date(main.startMs))
