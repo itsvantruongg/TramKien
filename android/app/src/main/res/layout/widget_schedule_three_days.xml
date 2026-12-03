@@ -457,6 +457,7 @@
                     <TextView
                         android:id="@+id/col_1_footer"
                         android:layout_width="match_parent"
+                        android:gravity="center_horizontal"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-medium"
@@ -474,7 +475,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginLeft="2dp"
+            android:layout_marginLeft="8dp"
             android:orientation="vertical">
 
             <!-- Tiêu đề cột bên trái, số môn bên phải (hôm nay không có số) -->
@@ -891,6 +892,7 @@
                     <TextView
                         android:id="@+id/col_2_footer"
                         android:layout_width="match_parent"
+                        android:gravity="center_horizontal"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-medium"
@@ -908,7 +910,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:layout_marginLeft="2dp"
+            android:layout_marginLeft="8dp"
             android:orientation="vertical">
 
             <!-- Tiêu đề cột bên trái, số môn bên phải (hôm nay không có số) -->
@@ -1325,6 +1327,7 @@
                     <TextView
                         android:id="@+id/col_3_footer"
                         android:layout_width="match_parent"
+                        android:gravity="center_horizontal"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-medium"

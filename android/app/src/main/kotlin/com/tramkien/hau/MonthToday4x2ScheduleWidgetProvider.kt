@@ -16,7 +16,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
-import android.view.Gravity
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -312,7 +311,8 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(dotExamId, if (hasExam) View.VISIBLE else View.GONE)
                 views.setInt(dotClassId, "setColorFilter", if (isOtherMonth) otherDot else palette.acc)
                 views.setInt(dotExamId, "setColorFilter", if (isOtherMonth) otherDot else palette.exam)
-                views.setViewVisibility(dotId, if (hasClass || hasExam) View.VISIBLE else View.GONE)
+                // Giữ chỗ dòng chấm (INVISIBLE) để số ngày không lịch thẳng hàng với ngày có lịch
+                views.setViewVisibility(dotId, if (hasClass || hasExam) View.VISIBLE else View.INVISIBLE)
                 // Tháng 6 hàng: bỏ khoảng giữa số và chấm cho vừa chiều cao
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     views.setViewLayoutMargin(dotId, RemoteViews.MARGIN_TOP, if (weeks >= 6) 0f else 1f, TypedValue.COMPLEX_UNIT_DIP)
@@ -368,19 +368,23 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
 
                 var rows: List<SessionData> = emptyList()
                 var moreText: String? = null
-                var listedDay: List<SessionData> = emptyList()
+                // Mỗi môn chiếm 2 hàng (giờ…phòng, tên). Widget Android chứa được 9 hàng kể cả tiêu đề:
+                // tối đa 3 môn, phần dư dồn vào "+N môn · đến …"
+                val lineBudget = 9
+                var useFullNames = false
                 if (remaining.isNotEmpty()) {
                     if (past.isNotEmpty()) {
                         views.setTextViewText(R.id.today_past_line, "✓ ${subjectCount(past)} môn đã xong")
                         views.setTextColor(R.id.today_past_line, palette.t3)
                         views.setViewVisibility(R.id.today_past_line, View.VISIBLE)
                     }
-                    val base = if (past.isEmpty()) 5 else 4
-                    rows = if (remaining.size > base) {
-                        WidgetPalette.pickVisible(remaining, base - 1, { it.kind == "exam" }, { it.startMs })
+                    val maxRows = rowLimit(remaining.size, 1 + (if (past.isEmpty()) 0 else 1), lineBudget)
+                    rows = if (remaining.size > maxRows) {
+                        WidgetPalette.pickVisible(remaining, maxRows, { it.kind == "exam" }, { it.startMs })
                     } else remaining
                     moreText = WidgetPalette.moreLabel(remaining.size - rows.size, remaining.last().endMs, timeFormat)
-                    listedDay = today
+                    // Hôm nay: luôn tên đầy đủ
+                    useFullNames = true
                 } else {
                     if (today.isNotEmpty()) {
                         views.setTextViewText(R.id.today_done_line, "✓ Xong ${subjectCount(today)} môn hôm nay")
@@ -396,9 +400,10 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.today_section_label, if (offset == 1) "Ngày mai · $wk $ddMm" else "$wk $ddMm")
                         views.setTextColor(R.id.today_section_label, palette.t3)
                         views.setViewVisibility(R.id.today_section_label, View.VISIBLE)
-                        listedDay = list
-                        rows = if (list.size > 4) {
-                            WidgetPalette.pickVisible(list, 3, { it.kind == "exam" }, { it.startMs })
+                        // Hôm nay đã học xong, hiện ngày kế tiếp: viết tắt toàn bộ
+                        val maxRows = rowLimit(list.size, 2 + (if (today.isEmpty()) 0 else 1), lineBudget)
+                        rows = if (list.size > maxRows) {
+                            WidgetPalette.pickVisible(list, maxRows, { it.kind == "exam" }, { it.startMs })
                         } else list
                         moreText = WidgetPalette.moreLabel(list.size - rows.size, list.last().endMs, timeFormat)
                         break
@@ -418,14 +423,15 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                 } else {
                     views.setViewVisibility(R.id.today_empty_container, View.GONE)
                     views.setViewVisibility(R.id.today_cards_container, View.VISIBLE)
-                    // Ngày đang liệt kê có ≤ 2 môn: tên đầy đủ (tối đa 2 dòng); > 2 môn: viết tắt toàn bộ
-                    val useFullNames = listedDay.isNotEmpty() && listedDay.size <= 2
                     for ((i, rowId) in rowIds.withIndex()) {
                         val s = rows.getOrNull(i)
                         if (s == null) {
                             views.setViewVisibility(rowId, View.GONE)
                         } else {
-                            bindTodayRow(context, views, i + 1, s, nowMs, timeFormat, palette, useFullNames)
+                            bindTodayRow(
+                                context, views, i + 1, s, nowMs, timeFormat, palette, useFullNames,
+                                isFirst = i == 0, isLast = i == rows.size - 1
+                            )
                             views.setViewVisibility(rowId, View.VISIBLE)
                         }
                     }
@@ -441,7 +447,18 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
             scheduleNextAlarm(context, allSessions)
         }
 
-        /** Một môn trong khối hôm nay: chấm màu · giờ · (THI) tên viết tắt · phòng — không nền */
+        /** Số môn tối đa: mỗi môn 2 hàng, tối đa 3 môn, cộng 1 hàng "+N môn" khi còn môn bị ẩn */
+        private fun rowLimit(n: Int, fixedLines: Int, budget: Int): Int {
+            var r = minOf(3, n)
+            while (r > 1) {
+                val more = if (n > r) 1 else 0
+                if (fixedLines + more + 2 * r <= budget) return r
+                r--
+            }
+            return maxOf(1, r)
+        }
+
+        /** Một môn trong khối hôm nay: dòng thời gian, hàng 1 giờ … phòng, hàng 2 (THI) tên môn */
         private fun bindTodayRow(
             context: Context,
             views: RemoteViews,
@@ -450,39 +467,53 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
             nowMs: Long,
             timeFormat: SimpleDateFormat,
             palette: WidgetPalette,
-            fullName: Boolean
+            fullName: Boolean,
+            isFirst: Boolean,
+            isLast: Boolean
         ) {
             fun id(suffix: String) = context.resources.getIdentifier("today_row_$n$suffix", "id", context.packageName)
             val isExam = session.kind == "exam"
             val state = WidgetPalette.rowState(session.startMs, session.endMs, nowMs)
 
-            views.setInt(
-                id("_dot"), "setColorFilter",
-                when {
-                    state == WidgetPalette.RowState.PAST -> palette.line
-                    isExam -> palette.exam
-                    else -> palette.subject(session.color)
+            // Điểm dòng thời gian: rỗng viền màu môn (sắp tới), đặc màu nhấn (đang học), đặc xám (đã qua)
+            val markerId = id("_dot")
+            when (state) {
+                WidgetPalette.RowState.NEXT -> {
+                    views.setImageViewResource(markerId, R.drawable.widget_tl_ring)
+                    views.setInt(markerId, "setColorFilter", if (isExam) palette.exam else palette.subject(session.color))
                 }
-            )
-            views.setTextViewText(id("_time"), timeFormat.format(Date(session.startMs)))
-            views.setTextColor(id("_time"), if (state == WidgetPalette.RowState.NOW) palette.acc else palette.t1)
+                WidgetPalette.RowState.NOW -> {
+                    views.setImageViewResource(markerId, R.drawable.widget_tl_dot)
+                    views.setInt(markerId, "setColorFilter", palette.acc)
+                }
+                WidgetPalette.RowState.PAST -> {
+                    views.setImageViewResource(markerId, R.drawable.widget_tl_dot)
+                    views.setInt(markerId, "setColorFilter", palette.line)
+                }
+            }
+            views.setInt(id("_line_top"), "setBackgroundColor", palette.line)
+            views.setInt(id("_line_bottom"), "setBackgroundColor", palette.line)
+            views.setViewVisibility(id("_line_top"), if (isFirst) View.INVISIBLE else View.VISIBLE)
+            views.setViewVisibility(id("_line_bottom"), if (isLast) View.INVISIBLE else View.VISIBLE)
 
+            // Hàng 1: giờ (trái) … phòng (phải), không bao giờ bị "…"
+            views.setTextViewText(id("_time"), timeFormat.format(Date(session.startMs)))
+            views.setTextColor(id("_time"), when (state) {
+                WidgetPalette.RowState.NOW -> palette.acc
+                WidgetPalette.RowState.PAST -> palette.t3
+                WidgetPalette.RowState.NEXT -> palette.t1
+            })
+            val room = ThreeDaysScheduleWidgetProvider.simplifyRoom(session.room)
+            views.setTextViewText(id("_room"), room)
+            views.setTextColor(id("_room"), if (state == WidgetPalette.RowState.PAST) palette.t3 else palette.t2)
+            views.setViewVisibility(id("_room"), if (room.isEmpty()) View.GONE else View.VISIBLE)
+
+            // Hàng 2: (THI) tên môn — hôm nay tên đầy đủ, ngày kế tiếp viết tắt
             val short = if (session.shortName.trim().isNotEmpty()) session.shortName.trim() else session.subject.trim()
             val name = if (fullName) truncatePreserveSuffix(session.subject.trim(), 48) else session.abbr.trim().ifEmpty { short }
             views.setTextViewText(id("_name"), name)
-            views.setTextColor(id("_name"), palette.t1)
+            views.setTextColor(id("_name"), if (state == WidgetPalette.RowState.PAST) palette.t3 else palette.t1)
             palette.bindExamTag(views, id("_tag"), isExam)
-            views.setInt(id("_name"), "setMaxLines", if (fullName) 2 else 1)
-            // Tên 2 dòng: canh trên để giờ và chấm nằm ở dòng đầu
-            views.setInt(id(""), "setGravity", if (fullName) Gravity.TOP else Gravity.CENTER_VERTICAL)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                views.setViewLayoutMargin(id("_dot"), RemoteViews.MARGIN_TOP, if (fullName) 4f else 0f, TypedValue.COMPLEX_UNIT_DIP)
-            }
-
-            val room = ThreeDaysScheduleWidgetProvider.simplifyRoom(session.room)
-            views.setTextViewText(id("_room"), room)
-            views.setTextColor(id("_room"), palette.t2)
-            views.setViewVisibility(id("_room"), if (room.isEmpty()) View.GONE else View.VISIBLE)
 
             val vnTz = TimeZone.getTimeZone(VN_TIMEZONE_ID)
             val isoFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply { timeZone = vnTz }

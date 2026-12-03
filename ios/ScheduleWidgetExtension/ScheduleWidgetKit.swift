@@ -747,18 +747,19 @@ func evaluateMonthToday4x2(snapshot: SnapshotPayload?, at date: Date, monthOffse
     var doneLine: String? = nil
     var sectionLabel: String? = nil
     var rows: [MonthTodayCardItemPayload] = []
-    var visibleSessions: [SnapshotSessionPayload] = []
-    var listedDay: [SnapshotSessionPayload] = []
     var moreLabel: String? = nil
     var emptyText: String? = nil
 
+    // Mỗi môn chiếm 2 hàng (giờ…phòng, tên). Widget iOS chứa được 7 hàng kể cả tiêu đề "Hôm nay":
+    // tối đa 3 môn, phần dư dồn vào "+N môn · đến …".
+    let lineBudget = 7
     if !remaining.isEmpty {
         if !past.isEmpty { pastLine = "✓ \(widgetSubjectCount(past)) môn đã xong" }
-        let base = past.isEmpty ? 5 : 4
-        let visible = remaining.count > base ? widgetPickVisible(remaining, max: base - 1) : remaining
-        visibleSessions = visible
-        listedDay = today
+        let maxRows = widgetMonthRowLimit(count: remaining.count, fixedLines: 1 + (pastLine == nil ? 0 : 1), budget: lineBudget)
+        let visible = remaining.count > maxRows ? widgetPickVisible(remaining, max: maxRows) : remaining
         moreLabel = widgetMoreLabel(hidden: remaining.count - visible.count, dayEndMs: remaining.last?.endMs ?? 0)
+        // Hôm nay: luôn tên đầy đủ
+        rows = visible.map { row($0, full: true) }
     } else {
         if !today.isEmpty { doneLine = "✓ Xong \(widgetSubjectCount(today)) môn hôm nay" }
         var found = false
@@ -770,19 +771,17 @@ func evaluateMonthToday4x2(snapshot: SnapshotPayload?, at date: Date, monthOffse
             let wk = widgetWeekdayLabel(dayDate, calendar: calendar)
             let ddmm = WeeklyFormatters.dayMonth.string(from: dayDate)
             sectionLabel = offset == 1 ? "Ngày mai · \(wk) \(ddmm)" : "\(wk) \(ddmm)"
-            let visible = list.count > 4 ? widgetPickVisible(list, max: 3) : list
-            visibleSessions = visible
-            listedDay = list
+            let maxRows = widgetMonthRowLimit(count: list.count, fixedLines: 2 + (doneLine == nil ? 0 : 1), budget: lineBudget)
+            let visible = list.count > maxRows ? widgetPickVisible(list, max: maxRows) : list
             moreLabel = widgetMoreLabel(hidden: list.count - visible.count, dayEndMs: list.last?.endMs ?? 0)
+            // Hôm nay đã học xong, hiện ngày kế tiếp: viết tắt toàn bộ
+            rows = visible.map { row($0, full: false) }
             found = true
             break
         }
         if !found { emptyText = today.isEmpty ? "Không có lịch 7 ngày tới" : "Không có lịch sắp tới" }
     }
-
-    // Ngày đang liệt kê có ≤ 2 môn: tên đầy đủ (tối đa 2 dòng); > 2 môn: viết tắt toàn bộ
-    let useFullNames = !listedDay.isEmpty && widgetUseFullNames(listedDay)
-    rows = visibleSessions.map { row($0, full: useFullNames) }
+    let useFullNames = remaining.isEmpty == false
 
     return MonthToday4x2ViewModel(
         monthTitle: monthTitle,
@@ -798,6 +797,18 @@ func evaluateMonthToday4x2(snapshot: SnapshotPayload?, at date: Date, monthOffse
         emptyText: emptyText,
         nameLines: useFullNames ? 2 : 1
     )
+}
+
+/// Số môn tối đa của danh sách lịch tháng: mỗi môn 2 hàng, tối đa 3 môn, cộng 1 hàng "+N môn"
+/// khi còn môn bị ẩn; [fixedLines] gồm tiêu đề và các dòng phụ, [budget] là số hàng widget chứa được.
+func widgetMonthRowLimit(count n: Int, fixedLines: Int, budget: Int) -> Int {
+    var r = min(3, n)
+    while r > 1 {
+        let more = n > r ? 1 : 0
+        if fixedLines + more + 2 * r <= budget { return r }
+        r -= 1
+    }
+    return max(1, r)
 }
 
 /// Tên viết tắt toàn bộ cho widget 3 ngày / Tháng khi ngày có > 2 môn
@@ -969,6 +980,8 @@ struct Weekly4x4ViewModel {
     var pageIndex: Int = 0
     var pageCount: Int = 1
     var defaultPageIndex: Int = 0
+    /// Trang chứa từng ngày T2…CN (-1 = không có): chạm ngày ở dải trên để chuyển tới trang đó
+    var dayPage: [Int] = []
 
     var isAdaptive: Bool {
         return true
@@ -1102,11 +1115,13 @@ func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: In
     var itemDays: [Int] = []
     var dayHeaders: [Int: WeeklyDayGroupPayload] = [:]
     var emptyStart = -1
+    var dayFirstItem = Array(repeating: -1, count: 7)
 
     func flushEmpty(_ currentIdx: Int) {
         if emptyStart != -1 {
             let startIdx = emptyStart
             let endIdx = currentIdx - 1
+            for d in startIdx...endIdx { dayFirstItem[d] = allItems.count }
             let startWk = weekdayLabels[startIdx]
             let endWk = weekdayLabels[endIdx]
             let title = (startIdx == endIdx) ? "\(startWk): Không có lịch" : "\(startWk) \u{2013} \(endWk): Không có lịch"
@@ -1162,6 +1177,7 @@ func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: In
             sessions: rowPayloads
         )
         dayHeaders[i] = groupPayload
+        dayFirstItem[i] = allItems.count
         allItems.append(.header(groupPayload))
         itemDays.append(i)
         for row in rowPayloads {
@@ -1247,6 +1263,7 @@ func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: In
         defaultPage = pageOf(i)
     }
     let pageIndex = min(max(defaultPage + pageOffset, 0), pages.count - 1)
+    let dayPage = dayFirstItem.map { $0 < 0 ? -1 : pageOf($0) }
 
     return Weekly4x4ViewModel(
         hasSnapshot: true,
@@ -1259,7 +1276,8 @@ func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: In
         totalSessions: totalSessions,
         pageIndex: pageIndex,
         pageCount: pages.count,
-        defaultPageIndex: defaultPage
+        defaultPageIndex: defaultPage,
+        dayPage: dayPage
     )
 }
 
@@ -2261,42 +2279,55 @@ struct MonthToday4x2SwiftUIView: View {
                             .foregroundColor(p.t3)
                             .lineLimit(1)
                     }
+                    // Dòng thời gian: mỗi môn 2 hàng — hàng 1 giờ (trái) … phòng (phải), hàng 2 tên môn
                     VStack(alignment: .leading, spacing: 3) {
                         ForEach(viewModel.rows) { r in
                             Link(destination: URL(string: r.deepLink) ?? URL(string: "tramkien://schedule")!) {
-                                HStack(alignment: viewModel.nameLines > 1 ? .top : .center, spacing: 5) {
-                                    Circle()
-                                        .fill(r.state == .past ? p.line : (r.isExam ? p.exam : p.subject(r.colorIndex)))
-                                        .frame(width: 6, height: 6)
-                                        .padding(.top, viewModel.nameLines > 1 ? 4.5 : 0)
-                                    Text(r.timeStr)
-                                        .font(.system(size: 11, weight: .semibold))
-                                        .monospacedDigit()
-                                        .foregroundColor(r.state == .now ? p.acc : p.t1)
-                                        .fixedSize()
-                                        .layoutPriority(2)
-                                    if r.isExam {
-                                        WidgetExamTag(palette: p)
+                                HStack(alignment: .top, spacing: 5) {
+                                    WidgetTimelineMarker(
+                                        state: r.state,
+                                        color: r.isExam ? p.exam : p.subject(r.colorIndex),
+                                        palette: p
+                                    )
+                                    .padding(.top, 3)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        HStack(spacing: 4) {
+                                            Text(r.timeStr)
+                                                .font(.system(size: 11, weight: .semibold))
+                                                .monospacedDigit()
+                                                .foregroundColor(r.state == .now ? p.acc : (r.state == .past ? p.t3 : p.t1))
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.85)
+                                            Spacer(minLength: 0)
+                                            // Phòng không bao giờ bị "…"
+                                            Text(r.roomStr)
+                                                .font(.system(size: 10))
+                                                .foregroundColor(r.state == .past ? p.t3 : p.t2)
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.85)
+                                        }
+                                        HStack(alignment: .firstTextBaseline, spacing: 3) {
+                                            if r.isExam {
+                                                WidgetExamTag(palette: p)
+                                            }
+                                            Text(r.name)
+                                                .font(.system(size: 10.5, weight: r.state == .now ? .semibold : .medium))
+                                                .foregroundColor(r.state == .past ? p.t3 : p.t1)
+                                                .lineLimit(1)
+                                        }
                                     }
-                                    Text(r.name)
-                                        .font(.system(size: 10.5, weight: r.state == .now ? .semibold : .medium))
-                                        .foregroundColor(p.t1)
-                                        .lineLimit(viewModel.nameLines)
-                                        .padding(.top, viewModel.nameLines > 1 ? 0.5 : 0)
-                                        .layoutPriority(1)
-                                    Spacer(minLength: 4)
-                                    // Cột phòng cố định đủ chứa "8888888"; phòng không bao giờ bị "…"
-                                    ZStack(alignment: .trailing) {
-                                        Text("8888888").font(.system(size: 10)).hidden()
-                                        Text(r.roomStr)
-                                            .font(.system(size: 10))
-                                            .foregroundColor(p.t2)
-                                            .lineLimit(1)
-                                            .fixedSize()
-                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                 }
                             }
                         }
+                    }
+                    .background(alignment: .topLeading) {
+                        // Đường nối dọc của dòng thời gian
+                        Rectangle()
+                            .fill(p.line)
+                            .frame(width: 1.5)
+                            .padding(.vertical, 6)
+                            .padding(.leading, 3.25)
                     }
                     Spacer(minLength: 0)
                     if let more = viewModel.moreLabel {
@@ -2436,7 +2467,8 @@ struct ThreeDays4x2SwiftUIView: View {
                                             .lineLimit(col.nameLines)
                                     }
                                 }
-                                Spacer(minLength: 0)
+                                // Chiếm hết bề ngang để phòng sát mép phải, thẳng với "N môn" ở tiêu đề
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
                     }
@@ -2451,12 +2483,14 @@ struct ThreeDays4x2SwiftUIView: View {
                 }
 
                 Spacer(minLength: 0)
+                // Dòng cuối cột căn giữa theo cột
                 if let done = col.doneLabel {
                     Text(done)
                         .font(.system(size: 10 * k, weight: .semibold))
                         .foregroundColor(p.ok)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
                 if let more = col.moreLabel {
                     Text(more)
@@ -2464,6 +2498,7 @@ struct ThreeDays4x2SwiftUIView: View {
                         .foregroundColor(p.t2)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
             }
         }
@@ -2534,7 +2569,7 @@ struct Weekly4x4SwiftUIView: View {
                         return textPrimary
                     }()
 
-                    Link(destination: URL(string: "tramkien://schedule?date=\(day.dateIso)") ?? URL(string: "tramkien://schedule")!) {
+                    WeeklyDayJump(day: i, dateIso: day.dateIso) {
                     VStack(spacing: 4) {
                         Text(day.weekday)
                             .font(.system(size: 11, weight: day.isToday ? .semibold : .regular))
@@ -2720,6 +2755,48 @@ enum WeeklyPageState {
         let defaults = UserDefaults(suiteName: TramKienAppGroup.id)
         defaults?.set(offset, forKey: offsetKey)
         defaults?.set(date.timeIntervalSince1970, forKey: setAtKey)
+    }
+}
+
+@available(iOS 17.0, *)
+struct WeeklyJumpIntent: AppIntent {
+    static let title: LocalizedStringResource = "Chuyển tới ngày trong lịch tuần"
+
+    @Parameter(title: "Ngày (0 = T2)")
+    var day: Int
+
+    init() {}
+
+    init(day: Int) {
+        self.day = day
+    }
+
+    /// Chuyển widget tới trang chứa ngày được chạm; hết hạn sau ttl như nút ◀ ▶
+    func perform() async throws -> some IntentResult {
+        let now = Date()
+        let model = evaluateWeekly4x4(snapshot: readSnapshotFromAppGroup(), at: now, pageOffset: 0)
+        if day >= 0, day < model.dayPage.count, model.dayPage[day] >= 0 {
+            WeeklyPageState.save(offset: model.dayPage[day] - model.defaultPageIndex, at: now)
+        }
+        return .result()
+    }
+}
+
+/// Ô ngày ở dải T2…CN: iOS 17+ chạm để chuyển trang trong widget; iOS cũ mở app ở ngày đó
+struct WeeklyDayJump<Content: View>: View {
+    let day: Int
+    let dateIso: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if #available(iOSApplicationExtension 17.0, iOS 17.0, *) {
+            Button(intent: WeeklyJumpIntent(day: day)) { content() }
+                .buttonStyle(.plain)
+        } else {
+            Link(destination: URL(string: "tramkien://schedule?date=\(dateIso)") ?? URL(string: "tramkien://schedule")!) {
+                content()
+            }
+        }
     }
 }
 

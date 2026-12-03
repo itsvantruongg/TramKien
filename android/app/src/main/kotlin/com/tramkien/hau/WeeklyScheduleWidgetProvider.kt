@@ -78,6 +78,20 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
         val thisWidget = ComponentName(context, WeeklyScheduleWidgetProvider::class.java)
 
         when (action) {
+            ACTION_WEEKLY_JUMP_DAY -> {
+                // Cuộn danh sách tới tiêu đề (hoặc dòng "Không có lịch") của ngày được chạm
+                val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                val day = intent.getIntExtra(EXTRA_DAY_INDEX, -1)
+                if (id != AppWidgetManager.INVALID_APPWIDGET_ID && day in 0..6) {
+                    val pos = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .getInt("$DAY_POS_KEY_PREFIX${id}_$day", -1)
+                    if (pos >= 0) {
+                        val rv = RemoteViews(context.packageName, R.layout.widget_schedule_weekly)
+                        rv.setScrollPosition(R.id.widget_weekly_list, pos)
+                        appWidgetManager.partiallyUpdateAppWidget(id, rv)
+                    }
+                }
+            }
             ACTION_WEEK_PREV, ACTION_WEEK_NEXT -> {
                 // Đã lược bỏ tính năng dịch tuần theo yêu cầu người dùng
             }
@@ -108,6 +122,9 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
         const val ACTION_UPDATE_WIDGET = "com.tramkien.hau.ACTION_UPDATE_WIDGET"
         const val ACTION_UPDATE_WIDGET_WEEKLY = "com.tramkien.hau.ACTION_UPDATE_WIDGET_WEEKLY"
         const val ACTION_WEEK_PREV = "com.tramkien.hau.ACTION_WEEK_PREV"
+        const val ACTION_WEEKLY_JUMP_DAY = "com.tramkien.hau.ACTION_WEEKLY_JUMP_DAY"
+        const val EXTRA_DAY_INDEX = "weekly_day_index"
+        const val DAY_POS_KEY_PREFIX = "weekly_daypos_"
         const val ACTION_WEEK_NEXT = "com.tramkien.hau.ACTION_WEEK_NEXT"
 
         private const val PREFS_NAME = "widget_weekly_prefs"
@@ -377,16 +394,16 @@ class WeeklyScheduleWidgetProvider : AppWidgetProvider() {
                     }
                 }
 
-                // Chạm vào ngày ở dải T2…CN: mở app đúng ngày đó
+                // Chạm vào ngày ở dải T2…CN: danh sách trong widget cuộn tới ngày đó
                 val cellId = context.resources.getIdentifier("col_day_cell_$i", "id", context.packageName)
                 if (cellId != 0) {
-                    val dateIso = String.format(Locale.US, "%04d-%02d-%02d", dYear, dMonth + 1, dDay)
-                    val dayIntent = Intent(Intent.ACTION_VIEW, Uri.parse("tramkien://schedule?date=$dateIso")).apply {
-                        setClass(context, MainActivity::class.java)
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    val jumpIntent = Intent(context, WeeklyScheduleWidgetProvider::class.java).apply {
+                        action = ACTION_WEEKLY_JUMP_DAY
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                        putExtra(EXTRA_DAY_INDEX, i)
                     }
-                    views.setOnClickPendingIntent(cellId, PendingIntent.getActivity(
-                        context, (appWidgetId * 10) + i + 7000, dayIntent,
+                    views.setOnClickPendingIntent(cellId, PendingIntent.getBroadcast(
+                        context, (appWidgetId * 10) + i + 7000, jumpIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     ))
                 }
@@ -620,6 +637,7 @@ class WeeklyRemoteViewsFactory(
     }
 
     private val items = mutableListOf<ListItem>()
+    private var weekDatesIso: List<String> = emptyList()
     private var isAdaptiveMode = false
 
     // Bảng 8 màu Text/Bar chuẩn phân biệt rõ rệt (Vibrant & High Contrast - Cool Tones cho môn học)
@@ -655,12 +673,24 @@ class WeeklyRemoteViewsFactory(
         scrollToNow()
     }
 
+    /** Vị trí trong danh sách của từng ngày T2…CN: tiêu đề ngày, hoặc dòng "Không có lịch" chứa ngày đó */
+    private fun saveDayPositions() {
+        val editor = context.getSharedPreferences("widget_weekly_prefs", Context.MODE_PRIVATE).edit()
+        weekDatesIso.forEachIndexed { d, iso ->
+            var pos = items.indexOfFirst { it is ListItem.DayHeader && it.dateIso == iso }
+            if (pos < 0) pos = items.indexOfFirst { it is ListItem.MergedEmptyDays && it.dateIso >= iso }
+            editor.putInt(WeeklyScheduleWidgetProvider.DAY_POS_KEY_PREFIX + "${appWidgetId}_$d", pos)
+        }
+        editor.apply()
+    }
+
     /**
      * Tuần hiện tại: cuộn danh sách tới "hôm nay + giờ hiện tại" — môn đầu tiên hôm nay chưa kết thúc,
      * hôm nay học xong thì môn cuối của hôm nay, không có lịch thì dòng từ hôm nay trở đi.
      * Môn mốc là môn đầu của ngày thì cuộn tới luôn tiêu đề ngày.
      */
     private fun scrollToNow() {
+        saveDayPositions()
         if (weekOffset != 0 || items.isEmpty()) return
         val vnTz = TimeZone.getTimeZone("Asia/Ho_Chi_Minh")
         val todayIso = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = vnTz }.format(Date())
@@ -717,6 +747,9 @@ class WeeklyRemoteViewsFactory(
         cal.add(Calendar.WEEK_OF_YEAR, weekOffset)
 
         val targetMondayCal = cal.clone() as Calendar
+        weekDatesIso = (0 until 7).map { d ->
+            isoFormat.format((targetMondayCal.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, d) }.time)
+        }
 
         // Phân bổ sessions theo 7 ngày
         val sessionsByDay = Array(7) { mutableListOf<WeeklyScheduleWidgetProvider.Companion.SessionData>() }

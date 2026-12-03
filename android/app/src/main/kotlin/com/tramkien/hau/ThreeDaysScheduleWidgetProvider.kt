@@ -324,7 +324,7 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                 views.setTextViewTextSize(id("empty"), TypedValue.COMPLEX_UNIT_SP, 10.5f * k)
                 views.setTextViewTextSize(id("footer"), TypedValue.COMPLEX_UNIT_SP, 9.5f * k)
                 if (c > 1 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    views.setViewLayoutMargin(id("container"), RemoteViews.MARGIN_LEFT, 2f * k, TypedValue.COMPLEX_UNIT_DIP)
+                    views.setViewLayoutMargin(id("container"), RemoteViews.MARGIN_LEFT, 8f * k, TypedValue.COMPLEX_UNIT_DIP)
                 }
             }
         }
