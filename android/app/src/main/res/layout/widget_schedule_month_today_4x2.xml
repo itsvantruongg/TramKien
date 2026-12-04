@@ -2315,20 +2315,16 @@
                                 android:textSize="10sp" />
                         </LinearLayout>
 
-                        <LinearLayout
+                        <FrameLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:baselineAligned="false"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_marginTop="1dp">
 
                             <TextView
                                 android:id="@+id/today_row_1_tag"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="0.5dp"
-                                android:layout_marginRight="4dp"
                                 android:background="@drawable/widget_exam_tag_bg"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
@@ -2345,16 +2341,15 @@
 
                             <TextView
                                 android:id="@+id/today_row_1_name"
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
                                 android:ellipsize="end"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
                                 android:textColor="@color/widget_text_primary"
                                 android:textSize="10.5sp" />
-                        </LinearLayout>
+                        </FrameLayout>
                     </LinearLayout>
                 </LinearLayout>
             </FrameLayout>
@@ -2433,20 +2428,16 @@
                                 android:textSize="10sp" />
                         </LinearLayout>
 
-                        <LinearLayout
+                        <FrameLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:baselineAligned="false"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_marginTop="1dp">
 
                             <TextView
                                 android:id="@+id/today_row_2_tag"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="0.5dp"
-                                android:layout_marginRight="4dp"
                                 android:background="@drawable/widget_exam_tag_bg"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
@@ -2463,16 +2454,15 @@
 
                             <TextView
                                 android:id="@+id/today_row_2_name"
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
                                 android:ellipsize="end"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
                                 android:textColor="@color/widget_text_primary"
                                 android:textSize="10.5sp" />
-                        </LinearLayout>
+                        </FrameLayout>
                     </LinearLayout>
                 </LinearLayout>
             </FrameLayout>
@@ -2551,20 +2541,16 @@
                                 android:textSize="10sp" />
                         </LinearLayout>
 
-                        <LinearLayout
+                        <FrameLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:baselineAligned="false"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_marginTop="1dp">
 
                             <TextView
                                 android:id="@+id/today_row_3_tag"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="0.5dp"
-                                android:layout_marginRight="4dp"
                                 android:background="@drawable/widget_exam_tag_bg"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
@@ -2581,16 +2567,15 @@
 
                             <TextView
                                 android:id="@+id/today_row_3_name"
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
                                 android:ellipsize="end"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
                                 android:textColor="@color/widget_text_primary"
                                 android:textSize="10.5sp" />
-                        </LinearLayout>
+                        </FrameLayout>
                     </LinearLayout>
                 </LinearLayout>
             </FrameLayout>
@@ -2669,20 +2654,16 @@
                                 android:textSize="10sp" />
                         </LinearLayout>
 
-                        <LinearLayout
+                        <FrameLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:baselineAligned="false"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_marginTop="1dp">
 
                             <TextView
                                 android:id="@+id/today_row_4_tag"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="0.5dp"
-                                android:layout_marginRight="4dp"
                                 android:background="@drawable/widget_exam_tag_bg"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
@@ -2699,16 +2680,15 @@
 
                             <TextView
                                 android:id="@+id/today_row_4_name"
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
                                 android:ellipsize="end"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
                                 android:textColor="@color/widget_text_primary"
                                 android:textSize="10.5sp" />
-                        </LinearLayout>
+                        </FrameLayout>
                     </LinearLayout>
                 </LinearLayout>
             </FrameLayout>
@@ -2787,20 +2767,16 @@
                                 android:textSize="10sp" />
                         </LinearLayout>
 
-                        <LinearLayout
+                        <FrameLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:baselineAligned="false"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_marginTop="1dp">
 
                             <TextView
                                 android:id="@+id/today_row_5_tag"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="0.5dp"
-                                android:layout_marginRight="4dp"
                                 android:background="@drawable/widget_exam_tag_bg"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
@@ -2817,16 +2793,15 @@
 
                             <TextView
                                 android:id="@+id/today_row_5_name"
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
                                 android:ellipsize="end"
                                 android:fontFamily="sans-serif-medium"
                                 android:includeFontPadding="false"
                                 android:maxLines="1"
                                 android:textColor="@color/widget_text_primary"
                                 android:textSize="10.5sp" />
-                        </LinearLayout>
+                        </FrameLayout>
                     </LinearLayout>
                 </LinearLayout>
             </FrameLayout>

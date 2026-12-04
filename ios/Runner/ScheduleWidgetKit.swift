@@ -491,7 +491,7 @@ func evaluateToday2x2(snapshot: SnapshotPayload?, at date: Date) -> Today2x2View
     let deepLink = "tramkien://schedule?date=\(isoFormatter.string(from: dateOf(s.startMs)))&sessionId=\(s.id)"
 
     // Ca sau: bắt đầu sau khi môn chính kết thúc, trong 7 ngày tới.
-    // Cùng ngày với môn chính mà còn ca thi thì ưu tiên hiện ca thi ("Thi · 14:40").
+    // Cùng ngày với môn chính mà còn ca thi thì ưu tiên hiện ca thi ("Tiếp theo · 14:40", nhãn THI, tên đỏ).
     var nextLabel: String? = nil
     var nextSubject: String? = nil
     var nextRoom: String? = nil
@@ -669,6 +669,7 @@ func evaluateMonthToday4x2(snapshot: SnapshotPayload?, at date: Date, monthOffse
     var rows: [MonthTodayCardItemPayload] = []
     var moreLabel: String? = nil
     var emptyText: String? = nil
+    var nameLines = 1
 
     // Mỗi môn chiếm 2 hàng (giờ…phòng, tên). Widget iOS chứa được 7 hàng kể cả tiêu đề "Hôm nay":
     // tối đa 3 môn, phần dư dồn vào "+N môn · đến …".
@@ -695,14 +696,16 @@ func evaluateMonthToday4x2(snapshot: SnapshotPayload?, at date: Date, monthOffse
             let maxRows = widgetMonthRowLimit(count: list.count, fixedLines: 2, budget: lineBudget)
             let visible = list.count > maxRows ? widgetPickVisible(list, max: maxRows) : list
             moreLabel = widgetMoreLabel(hidden: list.count - visible.count, dayEndMs: list.last?.endMs ?? 0)
-            // Hôm nay đã học xong, hiện ngày kế tiếp: viết tắt toàn bộ
-            rows = visible.map { row($0, full: false) }
+            // Hôm nay đã học xong, hiện ngày kế tiếp: ≤ 2 môn thì tên đầy đủ, tối đa 2 dòng
+            // (không có "+N môn" nên đủ chỗ); > 2 môn viết tắt toàn bộ
+            let fullNames = list.count <= 2
+            if fullNames { nameLines = 2 }
+            rows = visible.map { row($0, full: fullNames) }
             found = true
             break
         }
         if !found { emptyText = today.isEmpty ? "Không có lịch 7 ngày tới" : "Không có lịch sắp tới" }
     }
-    let useFullNames = remaining.isEmpty == false
 
     return MonthToday4x2ViewModel(
         monthTitle: monthTitle,
@@ -716,7 +719,7 @@ func evaluateMonthToday4x2(snapshot: SnapshotPayload?, at date: Date, monthOffse
         rows: rows,
         moreLabel: moreLabel,
         emptyText: emptyText,
-        nameLines: useFullNames ? 2 : 1
+        nameLines: nameLines
     )
 }
 
@@ -1933,7 +1936,7 @@ struct WidgetPalette {
     let exam: Color
     let examTint: Color
     let ok: Color
-    /// Chủ nhật trong lưới tháng: tím; Chủ nhật của tháng trước/sau thì mờ
+    /// Chủ nhật trong lưới tháng: cam; Chủ nhật của tháng trước/sau thì mờ
     let sun: Color
     private let subjects: [Color]
 
@@ -1950,7 +1953,7 @@ struct WidgetPalette {
         exam = dark ? c("#FF9A8F") : c("#B42318")
         examTint = dark ? c("#3B2523") : c("#FDECEA")
         ok = dark ? c("#6FD39A") : c("#1E7A46")
-        sun = dark ? c("#C4B5FD") : c("#6D28D9")
+        sun = dark ? c("#FB923C") : c("#C2410C")
         // 8 màu lạnh cho môn học (màu đỏ/ấm chỉ dành cho lịch thi), dùng chung mọi widget
         subjects = (dark
             ? ["#7FAEFF", "#4FD1A1", "#B79BFF", "#5EEAD4", "#67E8F9", "#A5B4FC", "#7DD3FC", "#D8B4FE"]
@@ -1974,6 +1977,39 @@ struct WidgetExamTag: View {
             .padding(.vertical, 1 * scale)
             .background(RoundedRectangle(cornerRadius: 4 * scale).fill(palette.examTint))
             .fixedSize()
+    }
+}
+
+/// Tên môn của widget 3 ngày / Tháng. Ca thi: nhãn THI là ảnh nằm ngay trong dòng chữ (đứng đầu dòng 1),
+/// nên dòng 2 của tên chạy hết bề ngang thay vì bị ép thành cột hẹp bên cạnh nhãn.
+struct WidgetExamName: View {
+    let name: String
+    let isExam: Bool
+    let font: Font
+    let color: Color
+    let lines: Int
+    let palette: WidgetPalette
+    var scale: CGFloat = 1
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        Group {
+            if isExam, let tag = tagImage() {
+                // Hạ nhãn 2pt để tâm nhãn ngang tâm chữ hoa của tên
+                Text(Image(uiImage: tag).renderingMode(.original)).baselineOffset(-2 * scale) + Text(" " + name)
+            } else {
+                Text(name)
+            }
+        }
+        .font(font)
+        .foregroundColor(color)
+        .lineLimit(lines)
+    }
+
+    @MainActor private func tagImage() -> UIImage? {
+        let renderer = ImageRenderer(content: WidgetExamTag(palette: palette, scale: scale))
+        renderer.scale = displayScale
+        return renderer.uiImage
     }
 }
 
@@ -2143,16 +2179,14 @@ struct MonthToday4x2SwiftUIView: View {
                                                 .lineLimit(1)
                                                 .minimumScaleFactor(0.85)
                                         }
-                                        // Nhãn THI căn giữa theo chiều dọc với tên môn
-                                        HStack(alignment: .center, spacing: 3) {
-                                            if r.isExam {
-                                                WidgetExamTag(palette: p)
-                                            }
-                                            Text(r.name)
-                                                .font(.system(size: 10.5, weight: r.state == .now ? .semibold : .medium))
-                                                .foregroundColor(r.state == .past ? p.t3 : p.t1)
-                                                .lineLimit(1)
-                                        }
+                                        WidgetExamName(
+                                            name: r.name,
+                                            isExam: r.isExam,
+                                            font: .system(size: 10.5, weight: r.state == .now ? .semibold : .medium),
+                                            color: r.state == .past ? p.t3 : p.t1,
+                                            lines: viewModel.nameLines,
+                                            palette: p
+                                        )
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 }
@@ -2304,17 +2338,15 @@ struct ThreeDays4x2SwiftUIView: View {
                                                 .minimumScaleFactor(0.85)
                                         }
                                     }
-                                    // Nhãn THI căn theo hàng đầu của tên môn (tên có thể 2 hàng), không theo chân chữ
-                                    HStack(alignment: .top, spacing: 3 * k) {
-                                        if r.isExam {
-                                            WidgetExamTag(palette: p, scale: k)
-                                                .padding(.top, 0.5 * k)
-                                        }
-                                        Text(r.name)
-                                            .font(.system(size: 11 * k, weight: .medium))
-                                            .foregroundColor(r.state == .past ? p.t3 : p.t1)
-                                            .lineLimit(col.nameLines)
-                                    }
+                                    WidgetExamName(
+                                        name: r.name,
+                                        isExam: r.isExam,
+                                        font: .system(size: 11 * k, weight: .medium),
+                                        color: r.state == .past ? p.t3 : p.t1,
+                                        lines: col.nameLines,
+                                        palette: p,
+                                        scale: k
+                                    )
                                 }
                                 // Chiếm hết bề ngang để phòng sát mép phải, thẳng với "N môn" ở tiêu đề
                                 .frame(maxWidth: .infinity, alignment: .leading)

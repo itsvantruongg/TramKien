@@ -374,6 +374,7 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                 // tối đa 3 môn, phần dư dồn vào "+N môn · đến …"
                 val lineBudget = 9
                 var useFullNames = false
+                var nameLines = 1
                 if (remaining.isNotEmpty()) {
                     if (past.isNotEmpty()) {
                         views.setTextViewText(R.id.today_past_line, "✓ ${subjectCount(past)} môn đã xong")
@@ -402,8 +403,11 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                         views.setTextViewText(R.id.today_section_label, if (offset == 1) "Ngày mai · $wk $ddMm" else "$wk $ddMm")
                         palette.text(views, R.id.today_section_label) { p -> p.t3 }
                         views.setViewVisibility(R.id.today_section_label, View.VISIBLE)
-                        // Hôm nay đã học xong, hiện ngày kế tiếp: viết tắt toàn bộ
-                        val maxRows = rowLimit(list.size, 2 + (if (today.isEmpty()) 0 else 1), lineBudget)
+                        // Hôm nay đã học xong, hiện ngày kế tiếp: tối đa 2 môn, tên đầy đủ, tối đa 2 dòng;
+                        // còn lại dồn vào "+N môn · đến …" (Android cao hơn iOS nên không cần viết tắt)
+                        useFullNames = true
+                        nameLines = 2
+                        val maxRows = 2
                         rows = if (list.size > maxRows) {
                             WidgetPalette.pickVisible(list, maxRows, { it.kind == "exam" }, { it.startMs })
                         } else list
@@ -431,7 +435,7 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
                             views.setViewVisibility(rowId, View.GONE)
                         } else {
                             bindTodayRow(
-                                context, views, i + 1, s, nowMs, timeFormat, palette, useFullNames,
+                                context, views, i + 1, s, nowMs, timeFormat, palette, useFullNames, nameLines,
                                 isFirst = i == 0, isLast = i == rows.size - 1
                             )
                             views.setViewVisibility(rowId, View.VISIBLE)
@@ -471,6 +475,7 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
             timeFormat: SimpleDateFormat,
             palette: WidgetPalette,
             fullName: Boolean,
+            nameLines: Int,
             isFirst: Boolean,
             isLast: Boolean
         ) {
@@ -511,10 +516,13 @@ class MonthToday4x2ScheduleWidgetProvider : AppWidgetProvider() {
             palette.text(views, id("_room")) { p -> if (state == WidgetPalette.RowState.PAST) p.t3 else p.t2 }
             views.setViewVisibility(id("_room"), if (room.isEmpty()) View.GONE else View.VISIBLE)
 
-            // Hàng 2: (THI) tên môn — hôm nay tên đầy đủ, ngày kế tiếp viết tắt
+            // Hàng 2: (THI) tên môn — hôm nay tên đầy đủ 1 dòng; ngày kế tiếp ≤ 2 môn tên đầy đủ 2 dòng, > 2 môn viết tắt.
+            // Ca thi thì nhãn THI đè góc trái,
+            // dòng đầu của tên thụt vào chừa chỗ, dòng 2 dùng hết bề ngang
             val short = if (session.shortName.trim().isNotEmpty()) session.shortName.trim() else session.subject.trim()
             val name = if (fullName) truncatePreserveSuffix(session.subject.trim(), 48) else session.abbr.trim().ifEmpty { short }
-            views.setTextViewText(id("_name"), name)
+            views.setTextViewText(id("_name"), palette.nameAfterTag(context, name, isExam, 8.5f, 4f))
+            views.setInt(id("_name"), "setMaxLines", nameLines)
             palette.text(views, id("_name")) { p -> if (state == WidgetPalette.RowState.PAST) p.t3 else p.t1 }
             palette.bindExamTag(views, id("_tag"), isExam)
 

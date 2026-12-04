@@ -188,19 +188,16 @@
                                         android:textSize="11sp" />
                                 </LinearLayout>
 
-                                <LinearLayout
+                                <FrameLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:baselineAligned="false"
-                                    android:orientation="horizontal">
+                                    android:layout_marginTop="1dp">
 
                                     <TextView
                                         android:id="@+id/col_1_card_1_tag"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="0.5dp"
-                                        android:layout_marginRight="3dp"
                                         android:background="@drawable/widget_exam_tag_bg"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
@@ -217,16 +214,15 @@
 
                                     <TextView
                                         android:id="@+id/col_1_card_1_title"
-                                        android:layout_width="0dp"
+                                        android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:layout_weight="1"
                                         android:ellipsize="end"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="2"
                                         android:textColor="@color/widget_text_primary"
                                         android:textSize="11sp" />
-                                </LinearLayout>
+                                </FrameLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -306,19 +302,16 @@
                                         android:textSize="11sp" />
                                 </LinearLayout>
 
-                                <LinearLayout
+                                <FrameLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:baselineAligned="false"
-                                    android:orientation="horizontal">
+                                    android:layout_marginTop="1dp">
 
                                     <TextView
                                         android:id="@+id/col_1_card_2_tag"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="0.5dp"
-                                        android:layout_marginRight="3dp"
                                         android:background="@drawable/widget_exam_tag_bg"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
@@ -335,16 +328,15 @@
 
                                     <TextView
                                         android:id="@+id/col_1_card_2_title"
-                                        android:layout_width="0dp"
+                                        android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:layout_weight="1"
                                         android:ellipsize="end"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="2"
                                         android:textColor="@color/widget_text_primary"
                                         android:textSize="11sp" />
-                                </LinearLayout>
+                                </FrameLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -423,19 +415,16 @@
                                         android:textSize="11sp" />
                                 </LinearLayout>
 
-                                <LinearLayout
+                                <FrameLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:baselineAligned="false"
-                                    android:orientation="horizontal">
+                                    android:layout_marginTop="1dp">
 
                                     <TextView
                                         android:id="@+id/col_1_card_3_tag"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="0.5dp"
-                                        android:layout_marginRight="3dp"
                                         android:background="@drawable/widget_exam_tag_bg"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
@@ -452,16 +441,15 @@
 
                                     <TextView
                                         android:id="@+id/col_1_card_3_title"
-                                        android:layout_width="0dp"
+                                        android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:layout_weight="1"
                                         android:ellipsize="end"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="2"
                                         android:textColor="@color/widget_text_primary"
                                         android:textSize="11sp" />
-                                </LinearLayout>
+                                </FrameLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -641,19 +629,16 @@
                                         android:textSize="11sp" />
                                 </LinearLayout>
 
-                                <LinearLayout
+                                <FrameLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:baselineAligned="false"
-                                    android:orientation="horizontal">
+                                    android:layout_marginTop="1dp">
 
                                     <TextView
                                         android:id="@+id/col_2_card_1_tag"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="0.5dp"
-                                        android:layout_marginRight="3dp"
                                         android:background="@drawable/widget_exam_tag_bg"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
@@ -670,16 +655,15 @@
 
                                     <TextView
                                         android:id="@+id/col_2_card_1_title"
-                                        android:layout_width="0dp"
+                                        android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:layout_weight="1"
                                         android:ellipsize="end"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="2"
                                         android:textColor="@color/widget_text_primary"
                                         android:textSize="11sp" />
-                                </LinearLayout>
+                                </FrameLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -759,19 +743,16 @@
                                         android:textSize="11sp" />
                                 </LinearLayout>
 
-                                <LinearLayout
+                                <FrameLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:baselineAligned="false"
-                                    android:orientation="horizontal">
+                                    android:layout_marginTop="1dp">
 
                                     <TextView
                                         android:id="@+id/col_2_card_2_tag"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="0.5dp"
-                                        android:layout_marginRight="3dp"
                                         android:background="@drawable/widget_exam_tag_bg"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
@@ -788,16 +769,15 @@
 
                                     <TextView
                                         android:id="@+id/col_2_card_2_title"
-                                        android:layout_width="0dp"
+                                        android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:layout_weight="1"
                                         android:ellipsize="end"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="2"
                                         android:textColor="@color/widget_text_primary"
                                         android:textSize="11sp" />
-                                </LinearLayout>
+                                </FrameLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -876,19 +856,16 @@
                                         android:textSize="11sp" />
                                 </LinearLayout>
 
-                                <LinearLayout
+                                <FrameLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:baselineAligned="false"
-                                    android:orientation="horizontal">
+                                    android:layout_marginTop="1dp">
 
                                     <TextView
                                         android:id="@+id/col_2_card_3_tag"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="0.5dp"
-                                        android:layout_marginRight="3dp"
                                         android:background="@drawable/widget_exam_tag_bg"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
@@ -905,16 +882,15 @@
 
                                     <TextView
                                         android:id="@+id/col_2_card_3_title"
-                                        android:layout_width="0dp"
+                                        android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:layout_weight="1"
                                         android:ellipsize="end"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="2"
                                         android:textColor="@color/widget_text_primary"
                                         android:textSize="11sp" />
-                                </LinearLayout>
+                                </FrameLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -1094,19 +1070,16 @@
                                         android:textSize="11sp" />
                                 </LinearLayout>
 
-                                <LinearLayout
+                                <FrameLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:baselineAligned="false"
-                                    android:orientation="horizontal">
+                                    android:layout_marginTop="1dp">
 
                                     <TextView
                                         android:id="@+id/col_3_card_1_tag"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="0.5dp"
-                                        android:layout_marginRight="3dp"
                                         android:background="@drawable/widget_exam_tag_bg"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
@@ -1123,16 +1096,15 @@
 
                                     <TextView
                                         android:id="@+id/col_3_card_1_title"
-                                        android:layout_width="0dp"
+                                        android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:layout_weight="1"
                                         android:ellipsize="end"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="2"
                                         android:textColor="@color/widget_text_primary"
                                         android:textSize="11sp" />
-                                </LinearLayout>
+                                </FrameLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -1212,19 +1184,16 @@
                                         android:textSize="11sp" />
                                 </LinearLayout>
 
-                                <LinearLayout
+                                <FrameLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:baselineAligned="false"
-                                    android:orientation="horizontal">
+                                    android:layout_marginTop="1dp">
 
                                     <TextView
                                         android:id="@+id/col_3_card_2_tag"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="0.5dp"
-                                        android:layout_marginRight="3dp"
                                         android:background="@drawable/widget_exam_tag_bg"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
@@ -1241,16 +1210,15 @@
 
                                     <TextView
                                         android:id="@+id/col_3_card_2_title"
-                                        android:layout_width="0dp"
+                                        android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:layout_weight="1"
                                         android:ellipsize="end"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="2"
                                         android:textColor="@color/widget_text_primary"
                                         android:textSize="11sp" />
-                                </LinearLayout>
+                                </FrameLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -1329,19 +1297,16 @@
                                         android:textSize="11sp" />
                                 </LinearLayout>
 
-                                <LinearLayout
+                                <FrameLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:baselineAligned="false"
-                                    android:orientation="horizontal">
+                                    android:layout_marginTop="1dp">
 
                                     <TextView
                                         android:id="@+id/col_3_card_3_tag"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="0.5dp"
-                                        android:layout_marginRight="3dp"
                                         android:background="@drawable/widget_exam_tag_bg"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
@@ -1358,16 +1323,15 @@
 
                                     <TextView
                                         android:id="@+id/col_3_card_3_title"
-                                        android:layout_width="0dp"
+                                        android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:layout_weight="1"
                                         android:ellipsize="end"
                                         android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="2"
                                         android:textColor="@color/widget_text_primary"
                                         android:textSize="11sp" />
-                                </LinearLayout>
+                                </FrameLayout>
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>

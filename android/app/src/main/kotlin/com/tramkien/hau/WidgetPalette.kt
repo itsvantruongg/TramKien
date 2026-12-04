@@ -1,11 +1,16 @@
 package com.tramkien.hau
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Build
 import android.graphics.Typeface
+import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextPaint
+import android.text.style.LeadingMarginSpan
 import android.text.style.StyleSpan
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
@@ -34,8 +39,8 @@ class WidgetPalette(val dark: Boolean) {
     /** Ngày của tháng trước/sau trong lưới tháng: chữ và chấm mờ */
     val otherText: Int = (t3 and 0x00FFFFFF) or (0x8C shl 24)
     val otherDot: Int = (t3 and 0x00FFFFFF) or (0x73 shl 24)
-    /** Chủ nhật trong lưới tháng: tím; Chủ nhật của tháng trước/sau thì mờ */
-    val sun: Int = Color.parseColor(if (dark) "#C4B5FD" else "#6D28D9")
+    /** Chủ nhật trong lưới tháng: cam; Chủ nhật của tháng trước/sau thì mờ */
+    val sun: Int = Color.parseColor(if (dark) "#FB923C" else "#C2410C")
     val otherSun: Int = (sun and 0x00FFFFFF) or (0x73 shl 24)
 
     fun subject(index: Int): Int = subjects[((index % subjects.size) + subjects.size) % subjects.size]
@@ -63,6 +68,25 @@ class WidgetPalette(val dark: Boolean) {
         text(views, tagId) { it.exam }
         // drawable/ và drawable-night/ cùng tên: màn hình chính tự chọn theo sáng/tối
         views.setInt(tagId, "setBackgroundResource", R.drawable.widget_exam_tag_bg)
+    }
+
+    /**
+     * Tên môn nằm chung khung với nhãn THI (nhãn đè góc trái): ca thi thì dòng đầu thụt vào đúng bề rộng nhãn
+     * + [gapDp], dòng thứ 2 dùng hết bề ngang thay vì bị ép thành cột hẹp bên cạnh nhãn.
+     * [tagSp] phải bằng cỡ chữ của ô nhãn (layout: 8.5sp, đậm, giãn chữ 0.04, đệm ngang 4dp mỗi bên).
+     */
+    fun nameAfterTag(context: Context, name: CharSequence, isExam: Boolean, tagSp: Float, gapDp: Float): CharSequence {
+        if (!isExam) return name
+        val dm = context.resources.displayMetrics
+        val paint = TextPaint().apply {
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, tagSp, dm)
+            letterSpacing = 0.04f
+        }
+        val indent = paint.measureText("THI") + TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 8f + gapDp, dm)
+        return SpannableString(name).apply {
+            setSpan(LeadingMarginSpan.Standard(Math.ceil(indent.toDouble()).toInt(), 0), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        }
     }
 
     /** Giờ in đậm; màu do nơi gọi tô bằng [text] để đổi được theo sáng/tối */

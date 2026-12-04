@@ -412,7 +412,8 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                 truncatePreserveSuffix(session.subject.trim().ifEmpty { session.shortName.trim() }, 48)
             }
             val titleId = id("_title")
-            views.setTextViewText(titleId, name)
+            // Ca thi: nhãn THI đè góc trái, dòng đầu của tên thụt vào chừa chỗ, dòng 2 dùng hết bề ngang cột
+            views.setTextViewText(titleId, palette.nameAfterTag(context, name, isExam, 8.5f * scale, 3f))
             palette.text(views, titleId) { p -> if (state == WidgetPalette.RowState.PAST) p.t3 else p.t1 }
             palette.bindExamTag(views, id("_tag"), isExam)
             views.setInt(titleId, "setMaxLines", if (compact) 1 else 2)
