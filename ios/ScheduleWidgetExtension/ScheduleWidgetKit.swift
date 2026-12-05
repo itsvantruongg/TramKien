@@ -1133,7 +1133,7 @@ func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: In
 
     // Mốc "hôm nay + giờ hiện tại" (chỉ tuần hiện tại): môn đầu tiên hôm nay chưa kết thúc,
     // hôm nay học xong thì môn cuối của hôm nay, không có lịch thì dòng từ hôm nay trở đi.
-    // Trang mặc định bắt đầu đúng tại mốc; các môn trước đó nằm ở trang trước (◀).
+    // Trang mặc định là trang chứa mốc (không ngắt trang tại mốc để khỏi sinh trang thưa/trống).
     var anchorIdx: Int? = nil
     if weekOffset == 0, !allItems.isEmpty {
         let todayIdx = daysFromMonday
@@ -1150,9 +1150,15 @@ func evaluateWeekly4x4(snapshot: SnapshotPayload?, at date: Date, weekOffset: In
     var pageFirstItemIndex: [Int] = []
     var current: [WeeklyScheduleListItemPayload] = []
     var used = 0
+    // Xếp đầy trang rồi mới sang trang mới (như trang sách: chỉ trang cuối có thể ngắn).
+    // Tiêu đề ngày phải đi cùng môn đầu tiên của ngày, không đứng một mình ở cuối trang.
     for (idx, item) in allItems.enumerated() {
         let cost = itemCost(item)
-        if !current.isEmpty && (idx == anchorIdx || used + cost > pageBudget) {
+        var need = cost
+        if case .header = item, idx + 1 < allItems.count {
+            need += itemCost(allItems[idx + 1])
+        }
+        if !current.isEmpty && used + need > pageBudget {
             pages.append(current)
             current = []
             used = 0
