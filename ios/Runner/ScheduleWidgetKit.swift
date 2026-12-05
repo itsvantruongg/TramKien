@@ -1980,37 +1980,83 @@ struct WidgetExamTag: View {
     }
 }
 
-/// Tên môn của widget 3 ngày / Tháng. Ca thi: nhãn THI là ảnh nằm ngay trong dòng chữ (đứng đầu dòng 1),
-/// nên dòng 2 của tên chạy hết bề ngang thay vì bị ép thành cột hẹp bên cạnh nhãn.
+/// Tên môn của widget 3 ngày / Tháng. Ca thi: dòng 1 chừa một khoảng trống trong suốt rộng bằng nhãn THI,
+/// nhãn thật vẽ đè lên góc trái (không làm dòng cao thêm), dòng 2 chạy hết bề ngang.
+/// Chỗ xuống dòng do code tự tính theo [width]: iOS mặc định tránh để 1 chữ đứng riêng ở dòng cuối nên
+/// hay đẩy chữ xuống sớm ("THI Hệ / điều hành"); tự ngắt thì giống Android ("THI Hệ điều / hành").
 struct WidgetExamName: View {
     let name: String
     let isExam: Bool
-    let font: Font
+    let size: CGFloat
+    let weight: Font.Weight
     let color: Color
     let lines: Int
     let palette: WidgetPalette
     var scale: CGFloat = 1
-    @Environment(\.displayScale) private var displayScale
+    /// Bề rộng vùng tên (pt), tính từ khung widget
+    var width: CGFloat? = nil
 
     var body: some View {
-        Group {
-            if isExam, let tag = tagImage() {
-                // Hạ nhãn 2pt để tâm nhãn ngang tâm chữ hoa của tên
-                Text(Image(uiImage: tag).renderingMode(.original)).baselineOffset(-2 * scale) + Text(" " + name)
-            } else {
-                Text(name)
-            }
+        if isExam {
+            let nameFont = UIFont.systemFont(ofSize: size, weight: weight.widgetUIKit)
+            let tagFont = UIFont.systemFont(ofSize: 8.5 * scale, weight: .bold)
+            // Khớp WidgetExamTag: chữ "THI" + đệm ngang 4 mỗi bên, đệm dọc 1 mỗi bên
+            let tagWidth = ceil(("THI" as NSString).size(withAttributes: [.font: tagFont]).width + 8 * scale)
+            let tagHeight = tagFont.lineHeight + 2 * scale
+            let indent = tagWidth + 3 * scale
+            let text = lines > 1 ? widgetBreakAfterTag(name, font: nameFont, indent: indent, width: width) : name
+            (Text(Image(uiImage: widgetBlankImage(width: indent))) + Text(text))
+                .font(.system(size: size, weight: weight))
+                .foregroundColor(color)
+                .lineLimit(lines)
+                .overlay(alignment: .topLeading) {
+                    // Căn giữa nhãn theo chiều cao dòng đầu của tên
+                    WidgetExamTag(palette: palette, scale: scale)
+                        .offset(y: max(0, (nameFont.lineHeight - tagHeight) / 2))
+                }
+        } else {
+            Text(name)
+                .font(.system(size: size, weight: weight))
+                .foregroundColor(color)
+                .lineLimit(lines)
         }
-        .font(font)
-        .foregroundColor(color)
-        .lineLimit(lines)
     }
+}
 
-    @MainActor private func tagImage() -> UIImage? {
-        let renderer = ImageRenderer(content: WidgetExamTag(palette: palette, scale: scale))
-        renderer.scale = displayScale
-        return renderer.uiImage
+private extension Font.Weight {
+    var widgetUIKit: UIFont.Weight {
+        switch self {
+        case .bold: return .bold
+        case .semibold: return .semibold
+        case .medium: return .medium
+        default: return .regular
+        }
     }
+}
+
+/// Ảnh trong suốt cao 1pt: giữ chỗ cho nhãn THI trong dòng chữ mà không làm dòng cao thêm
+func widgetBlankImage(width: CGFloat) -> UIImage {
+    UIGraphicsImageRenderer(size: CGSize(width: max(1, width), height: 1)).image { _ in }
+}
+
+/// Xếp chữ lần lượt vào dòng 1 (sau phần chừa cho nhãn), chữ đầu tiên không vừa thì chèn xuống dòng trước nó.
+/// Chừa 1pt cho sai số đo; không biết bề rộng thì để iOS tự ngắt.
+func widgetBreakAfterTag(_ name: String, font: UIFont, indent: CGFloat, width: CGFloat?) -> String {
+    guard let width = width, width > indent else { return name }
+    let words = name.split(separator: " ").map(String.init)
+    guard words.count > 1 else { return name }
+    let limit = width - 1
+    var line = ""
+    var fitted = 0
+    for word in words {
+        let candidate = line.isEmpty ? word : line + " " + word
+        guard indent + (candidate as NSString).size(withAttributes: [.font: font]).width <= limit else { break }
+        line = candidate
+        fitted += 1
+    }
+    if fitted == words.count { return name }
+    let rest = words[fitted...].joined(separator: " ")
+    return fitted == 0 ? "\n" + rest : line + "\n" + rest
 }
 
 /// Điểm đánh dấu dòng thời gian: rỗng viền màu môn (sắp tới), đặc màu nhấn (đang học), xám (đã qua)
@@ -2182,10 +2228,13 @@ struct MonthToday4x2SwiftUIView: View {
                                         WidgetExamName(
                                             name: r.name,
                                             isExam: r.isExam,
-                                            font: .system(size: 10.5, weight: r.state == .now ? .semibold : .medium),
+                                            size: 10.5,
+                                            weight: r.state == .now ? .semibold : .medium,
                                             color: r.state == .past ? p.t3 : p.t1,
                                             lines: viewModel.nameLines,
-                                            palette: p
+                                            palette: p,
+                                            // Khối phải 55% (trừ khoảng cách 10 giữa hai khối), trừ điểm dòng thời gian 8 + khoảng 5
+                                            width: (geo.size.width - 10) * 0.55 - 13
                                         )
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -2237,7 +2286,7 @@ struct ThreeDays4x2SwiftUIView: View {
         GeometryReader { geo in
             // Mọi kích thước theo tỷ lệ bề ngang widget (mốc 338pt), giới hạn 0.9 – 1.1
             let k = min(1.1, max(0.9, geo.size.width / 338))
-            content(p: p, k: k)
+            content(p: p, k: k, width: geo.size.width)
                 .padding(.horizontal, 8 * k)
                 .padding(.vertical, 10 * k)
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
@@ -2253,7 +2302,7 @@ struct ThreeDays4x2SwiftUIView: View {
     }
 
     @ViewBuilder
-    private func content(p: WidgetPalette, k: CGFloat) -> some View {
+    private func content(p: WidgetPalette, k: CGFloat, width: CGFloat) -> some View {
         if !viewModel.hasSnapshot {
             VStack {
                 Spacer()
@@ -2266,14 +2315,22 @@ struct ThreeDays4x2SwiftUIView: View {
         } else {
             HStack(alignment: .top, spacing: 8 * k) {
                 ForEach(viewModel.columns) { col in
-                    column(col, p: p, k: k)
+                    column(col, p: p, k: k, nameWidth: threeDaysNameWidth(width: width, k: k))
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
             }
         }
     }
 
-    private func column(_ col: ThreeDaysColumnPayload, p: WidgetPalette, k: CGFloat) -> some View {
+    /// Bề rộng vùng tên môn trong một cột: bỏ lề ngang 8 mỗi bên, khoảng 8 giữa các cột,
+    /// rồi trừ điểm dòng thời gian 8 + khoảng 4 (đều nhân tỷ lệ k)
+    private func threeDaysNameWidth(width: CGFloat, k: CGFloat) -> CGFloat {
+        let cols = CGFloat(max(1, viewModel.columns.count))
+        let colWidth = (width - 16 * k - 8 * k * (cols - 1)) / cols
+        return colWidth - 12 * k
+    }
+
+    private func column(_ col: ThreeDaysColumnPayload, p: WidgetPalette, k: CGFloat, nameWidth: CGFloat) -> some View {
         let marker = 8 * k
         // Có dòng "✓ N môn đã xong" thì thu khoảng cách dọc 5 → 3 để vẫn đủ chỗ cho 3 môn
         return VStack(alignment: .leading, spacing: (col.pastLine == nil ? 5 : 3) * k) {
@@ -2341,11 +2398,13 @@ struct ThreeDays4x2SwiftUIView: View {
                                     WidgetExamName(
                                         name: r.name,
                                         isExam: r.isExam,
-                                        font: .system(size: 11 * k, weight: .medium),
+                                        size: 11 * k,
+                                        weight: .medium,
                                         color: r.state == .past ? p.t3 : p.t1,
                                         lines: col.nameLines,
                                         palette: p,
-                                        scale: k
+                                        scale: k,
+                                        width: nameWidth
                                     )
                                 }
                                 // Chiếm hết bề ngang để phòng sát mép phải, thẳng với "N môn" ở tiêu đề
