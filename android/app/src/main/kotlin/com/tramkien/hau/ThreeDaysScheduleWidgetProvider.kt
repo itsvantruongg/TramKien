@@ -279,8 +279,8 @@ class ThreeDaysScheduleWidgetProvider : AppWidgetProvider() {
                     } else {
                         WidgetPalette.pickVisible(pool, maxRows, { it.kind == "exam" }, { it.startMs })
                     }
-                    // Ngày ≤ 2 môn (cả ngày): tên đầy đủ tối đa 2 dòng; > 2 môn: viết tắt toàn bộ
-                    val compact = daySessions.size > 2
+                    // Cột chỉ hiện ≤ 2 thẻ (kể cả hôm nay đã học xong bớt): tên đầy đủ tối đa 2 dòng; > 2 thẻ: viết tắt toàn bộ
+                    val compact = visible.size > 2
 
                     for (k in 1..maxRows) {
                         val rowId = context.resources.getIdentifier("col_${c}_card_${k}", "id", context.packageName)

@@ -741,9 +741,9 @@ func widgetAbbrName(_ s: SnapshotSessionPayload) -> String {
     return a.isEmpty ? lockShortNameForWidget(s) : a
 }
 
-/// Ngày có ≤ 2 môn (đếm số buổi của cả ngày) thì hiện tên đầy đủ, tối đa 2 dòng
-func widgetUseFullNames(_ daySessions: [SnapshotSessionPayload]) -> Bool {
-    daySessions.count <= 2
+/// Cột chỉ hiện ≤ 2 thẻ (kể cả hôm nay đã học xong bớt) thì hiện tên đầy đủ, tối đa 2 dòng
+func widgetUseFullNames(_ visibleSessions: [SnapshotSessionPayload]) -> Bool {
+    visibleSessions.count <= 2
 }
 
 /// Tên viết tắt sinh từ app (logic không đổi); trống thì dùng tên môn
@@ -801,7 +801,7 @@ func evaluateThreeDays4x2(snapshot: SnapshotPayload?, at date: Date) -> ThreeDay
         let pool = isToday ? day.filter { $0.endMs > nowMs } : day
         let finishedToday = isToday && pool.isEmpty
         let visible = finishedToday ? Array(day.suffix(maxRows)) : widgetPickVisible(pool, max: maxRows)
-        let fullNames = widgetUseFullNames(day)
+        let fullNames = widgetUseFullNames(visible)
 
         let rows = visible.map { s -> ThreeDaysCardItemPayload in
             let fullName = s.subject.trimmingCharacters(in: .whitespacesAndNewlines)
