@@ -44,6 +44,10 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       _lastSyncTime; // Theo dõi lần sync cuối để tránh sync quá thường xuyên
   // Bug 1: Cờ báo hiệu cho UI rằng lần gọi syncAll() này bị skip (đang sync)
   bool _lastSyncSkipped = false;
+  // Lỗi của lần đồng bộ gần nhất (null = ổn). _syncErrorSeq tăng mỗi lần có lỗi
+  // để UI chỉ hiện SnackBar một lần cho mỗi lần đồng bộ lỗi.
+  String? _lastSyncError;
+  int _syncErrorSeq = 0;
 
   // ── Completer theo dõi thời điểm auth check nhanh hoàn tất ────────
   Completer<void> _quickAuthCompleter = Completer<void>();
@@ -101,6 +105,38 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   List<AppNotif> get notifications => _notifications;
   // Bug 1: UI dùng getter này sau khi syncAll() return để hiển thị SnackBar đúng
   bool get lastSyncSkipped => _lastSyncSkipped;
+  String? get lastSyncError => _lastSyncError;
+  int get syncErrorSeq => _syncErrorSeq;
+  /// Server báo sai mật khẩu đã lưu → hiện cảnh báo đỏ cho tới khi đăng nhập lại.
+  bool get credentialsRejected => HauApiService.credentialsRejected;
+
+  /// Lấy lỗi đã gom trong lần đồng bộ vừa xong, đổi thành câu thông báo cho người dùng.
+  void _collectSyncErrors() {
+    final errors = HauApiService.takeSyncErrors();
+    if (errors.isEmpty) {
+      _lastSyncError = null;
+      return;
+    }
+    final kinds = errors.values.map((e) => e.error).toSet();
+    String? detailOf(HauSyncError k) =>
+        errors.values.firstWhere((e) => e.error == k).detail;
+
+    if (kinds.contains(HauSyncError.wrongCredentials)) {
+      final msg = detailOf(HauSyncError.wrongCredentials);
+      _lastSyncError = 'Không thể đồng bộ: ${msg ?? 'sai mật khẩu'}. '
+          'Vui lòng đăng xuất và đăng nhập lại.';
+    } else if (kinds.contains(HauSyncError.authFailed)) {
+      _lastSyncError = 'Không thể đăng nhập vào hệ thống của trường. '
+          'Đang hiển thị dữ liệu đã lưu.';
+    } else if (kinds.length == 1 && kinds.first == HauSyncError.network) {
+      _lastSyncError = 'Không có kết nối mạng. Đang hiển thị dữ liệu đã lưu.';
+    } else {
+      _lastSyncError = 'Không thể đồng bộ ${errors.keys.join(', ')}. '
+          'Đang hiển thị dữ liệu đã lưu.';
+    }
+    _syncErrorSeq++;
+    debugPrint('⚠️ [Sync] $errors → "$_lastSyncError"');
+  }
 
   // ── Constructor ─────────────────────────
   AppProvider() {
@@ -276,6 +312,15 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         } else {
           await BackgroundSyncService.cancelAndroidAlarms();
         }
+      } else {
+        // Đăng nhập tự động lúc mở app thất bại → báo như một lần đồng bộ lỗi
+        HauApiService.resetSyncErrors();
+        HauApiService.recordSyncError(
+            'Đăng nhập',
+            HauApiService.lastLoginError ?? HauSyncError.authFailed,
+            HauApiService.lastLoginMessage);
+        _collectSyncErrors();
+        notifyListeners();
       }
     } catch (e) {
       debugPrint('⚠️ Lỗi background login & sync: $e');
@@ -414,6 +459,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       await prefs.remove('notif_start_time_$mssvToDelete');
       await prefs.remove('has_done_initial_full_sync_$mssvToDelete');
       await prefs.remove('has_done_history_schedule_$mssvToDelete');
+      await prefs.remove(ScheduleProvider.historyPendingKey(mssvToDelete));
 
       // Xóa thông báo đã lên lịch & hủy background sync
       await LocalNotificationService.setNotificationEnabled(
@@ -471,22 +517,35 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     _lastSyncSkipped = false; // Reset: lần này sync thật sự chạy
     _isSyncing = true;
+    HauApiService.resetSyncErrors();
 
     try {
       final hasNet = await _checkNetwork();
       if (!hasNet) {
         debugPrint('📴 Offline - chỉ load từ cache');
         await _loadFromCache();
+        HauApiService.recordSyncError('Mạng', HauSyncError.network);
+        _collectSyncErrors();
         return;
       }
 
       // Pre-flight Check: Tái xác thực phiên đăng nhập trước khi bắn 5 luồng API
-      if (_currentMssv != 'admin' && !fromLogin) {
+      // Phiên vừa dùng được (<15 phút) thì bỏ qua; nếu lỡ hết hạn, authedGet tự đăng nhập lại.
+      if (_currentMssv != 'admin' &&
+          !fromLogin &&
+          HauApiService.sessionRecentlyOk()) {
+        debugPrint('🔐 [SyncAll] Pre-flight: phiên vừa dùng được → bỏ qua đăng nhập lại');
+      } else if (_currentMssv != 'admin' && !fromLogin) {
         debugPrint('🔐 [SyncAll] Pre-flight: Đảm bảo Session Cookie hợp lệ...');
         final reauthOk = await HauApiService.reauthenticateIfNeeded();
         if (!reauthOk && !HauApiService.isLoggedIn) {
           debugPrint('⚠️ [SyncAll] Không thể lấy session mới -> Giữ nguyên dữ liệu cũ trong cache');
           await _loadFromCache();
+          HauApiService.recordSyncError(
+              'Đăng nhập',
+              HauApiService.lastLoginError ?? HauSyncError.authFailed,
+              HauApiService.lastLoginMessage);
+          _collectSyncErrors();
           return;
         }
       }
@@ -504,6 +563,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         gradeProvider.syncDiem(forceRefresh: forceRefresh),
         financeProvider.syncHocPhi(forceRefresh: forceRefresh),
       ]);
+      _collectSyncErrors();
 
       // Lên lịch thông báo sau khi sync xong HK hiện tại
       await LocalNotificationService.scheduleClasses(
@@ -549,10 +609,15 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         unawaited(() async {
           try {
             debugPrint('📚 [ScheduleHistory] Bắt đầu fetch lịch cũ các năm trước ở background...');
-            await scheduleProvider.syncLichHocFullHistory();
-            await scheduleProvider.syncLichThiFullHistory();
-            await syncPrefs.setBool(historyKey, true);
-            debugPrint('📚 [ScheduleHistory] Hoàn tất fetch lịch cũ các năm trước.');
+            final lichHocOk = await scheduleProvider.syncLichHocFullHistory();
+            final lichThiOk = await scheduleProvider.syncLichThiFullHistory();
+            // Chỉ đánh dấu done khi quét đủ — nếu phiên hỏng/lỗi mạng thì lần sync sau quét lại
+            if (lichHocOk && lichThiOk) {
+              await syncPrefs.setBool(historyKey, true);
+              debugPrint('📚 [ScheduleHistory] Hoàn tất fetch lịch cũ các năm trước.');
+            } else {
+              debugPrint('⚠️ [ScheduleHistory] Chưa quét đủ (lichHoc=$lichHocOk, lichThi=$lichThiOk) → không đánh dấu done, sẽ quét lại lần sau');
+            }
           } catch (e) {
             debugPrint('⚠️ Error sync history: $e');
           } finally {
@@ -563,6 +628,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
     } catch (e) {
       debugPrint('⚠️ syncAll error: $e');
+      HauApiService.recordSyncError('dữ liệu', HauSyncError.server, '$e');
+      _collectSyncErrors();
     } finally {
       if (_isSyncing) {
         _isSyncing = false;
@@ -870,6 +937,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     _lastSyncSkipped = false;
     _isSyncing = true;
+    HauApiService.resetSyncErrors();
     try {
       final prevDiemCount = gradeProvider.diem.length;
       await gradeProvider.syncDiem(forceRefresh: forceRefresh);
@@ -879,6 +947,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         prevLichThiCount: scheduleProvider.lichThi.length,
         prevDaDong: financeProvider.tongHocPhiDaDong,
       );
+      _collectSyncErrors();
       await refreshUnreadCount();
       notifyListeners();
     } finally {
@@ -899,6 +968,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     _lastSyncSkipped = false;
     _isSyncing = true;
+    HauApiService.resetSyncErrors();
     try {
       final prevLichHocCount = scheduleProvider.lichHoc.length;
       final prevLichThiCount = scheduleProvider.lichThi.length;
@@ -921,6 +991,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         prevLichThiCount: prevLichThiCount,
         prevDaDong: financeProvider.tongHocPhiDaDong,
       );
+      _collectSyncErrors();
       await refreshUnreadCount();
       notifyListeners();
     } finally {
@@ -941,6 +1012,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
     _lastSyncSkipped = false;
     _isSyncing = true;
+    HauApiService.resetSyncErrors();
     try {
       final prevDaDong = financeProvider.tongHocPhiDaDong;
       await financeProvider.syncHocPhi(forceRefresh: forceRefresh);
@@ -950,6 +1022,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         prevLichThiCount: scheduleProvider.lichThi.length,
         prevDaDong: prevDaDong,
       );
+      _collectSyncErrors();
       await refreshUnreadCount();
       notifyListeners();
     } finally {

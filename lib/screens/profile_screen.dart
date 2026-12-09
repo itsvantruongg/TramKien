@@ -71,6 +71,11 @@ class ProfileScreen extends StatelessWidget {
                             ],
                             const SizedBox(height: 16),
 
+                            if (p.credentialsRejected) ...[
+                              const WrongPasswordWarningCard(),
+                              const SizedBox(height: 16),
+                            ],
+
                             // Settings list
                             SurfaceCard(
                               padding: EdgeInsets.zero,

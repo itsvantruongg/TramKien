@@ -37,8 +37,10 @@ class WidgetDataSyncService {
           await HomeWidget.updateWidget(iOSName: 'TramKienMonthWidget');
           await HomeWidget.updateWidget(iOSName: 'TramKienWeekWidget');
           await HomeWidget.updateWidget(iOSName: 'TramKienLockWidget');
+          // Chỉ gọi trên iOS: Android bắt buộc có tên widget (báo "Missing widget class name");
+          // widget Android được làm mới qua _nativeChannel 'updateWidget' bên dưới.
+          await HomeWidget.updateWidget();
         }
-        await HomeWidget.updateWidget();
       }
     } catch (e) {
       debugPrint('⚠️ HomeWidget.updateWidget: $e');

@@ -1113,6 +1113,50 @@ class TuitionWarningCard extends StatelessWidget {
   }
 }
 
+/// Cảnh báo đỏ khi server trường báo sai mật khẩu đã lưu (cùng kiểu [TuitionWarningCard]).
+/// Hiện cho tới khi người dùng đăng xuất và đăng nhập lại.
+class WrongPasswordWarningCard extends StatelessWidget {
+  const WrongPasswordWarningCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const redDark = Color(0xFFC62828);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF2F2),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFCA5A5), width: 1),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.lock_outline_rounded, color: redDark, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(
+                  text: 'Mật khẩu không đúng, không thể đồng bộ. ',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600, color: redDark),
+                ),
+                TextSpan(
+                  text: 'Dữ liệu đang hiển thị là bản đã lưu. Vui lòng đăng '
+                      'xuất và đăng nhập lại bằng mật khẩu mới.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: redDark, height: 1.35),
+                ),
+              ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ── Skeleton Loaders ──────────────────────────────────────────
 
 class DashboardCardSkeleton extends StatelessWidget {

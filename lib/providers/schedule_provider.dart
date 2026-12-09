@@ -209,19 +209,40 @@ class ScheduleProvider extends ChangeNotifier {
     }
   }
 
+  /// SharedPreferences key lưu các kỳ lịch học cũ chưa quét đủ ("ky_nam").
+  static String historyPendingKey(String? mssv) =>
+      'history_lichhoc_pending_$mssv';
+
   /// Full history scan — chỉ chạy 1 lần khi mới cài app (has_done_initial_full_sync)
-  Future<void> syncLichHocFullHistory() async {
+  /// Trả về true chỉ khi quét đủ mọi kỳ (complete) — caller dùng để quyết định đánh dấu done.
+  Future<bool> syncLichHocFullHistory() async {
     if (_isSyncingLichHocFull) {
       debugPrint('⚙️ [ScheduleProvider] Full history lịch học đang chạy, bỏ qua gọi trùng.');
-      return;
+      return false;
     }
     _isSyncingLichHocFull = true;
     _lichHocState = true;
     notifyListeners();
     try {
       print('📚 [LichHoc] Full history sync bắt đầu...');
-      final result =
-          await ScheduleApi.fetchLichHocFromStartWithStatus(mssv: _mssv);
+      final now = DateTime.now();
+      final prefs = await SharedPreferences.getInstance();
+      // Kỳ hiện tại — cùng cách tính với syncLichHoc (tầng 1 đã tải kỳ này → bỏ qua)
+      final currentNamHoc = prefs.getInt('active_nam_hoc') ?? (now.month >= 8 ? now.year : now.year - 1);
+      final currentHocKy = prefs.getInt('active_hoc_ky') ?? (now.month >= 8 ? 1 : 2);
+
+      // Lần trước còn kỳ chưa quét đủ → chỉ quét lại các kỳ đó
+      final pendingKey = historyPendingKey(_mssv);
+      final pending = prefs.getStringList(pendingKey)?.map((s) {
+        final p = s.split('_');
+        return (ky: int.parse(p[0]), nam: int.parse(p[1]));
+      }).toList();
+
+      final result = await ScheduleApi.fetchLichHocFromStartWithStatus(
+        mssv: _mssv,
+        onlyKy: pending,
+        excludeKy: (ky: currentHocKy, nam: currentNamHoc),
+      );
 
       if (result.items.isNotEmpty) {
         await ScheduleDb.saveLichHoc(result.items,
@@ -230,19 +251,21 @@ class ScheduleProvider extends ChangeNotifier {
             '📚 [LichHoc] Full sync: upsert ${result.items.length} bản ghi complete=${result.complete}');
       }
 
-      if (result.complete) {
-        final now = DateTime.now();
-        final prefs = await SharedPreferences.getInstance();
-        final currentNamHoc = prefs.getInt('active_nam_hoc') ?? (now.month >= 8 ? now.year : now.year - 1);
-        final currentHocKy = prefs.getInt('active_hoc_ky') ?? (now.month >= 8 ? 1 : 2);
-        await DatabaseService.updateCacheMeta(
-            'lich_hoc_hk${currentHocKy}_$currentNamHoc', 'synced');
+      if (result.incomplete.isEmpty) {
+        await prefs.remove(pendingKey);
+      } else {
+        await prefs.setStringList(
+            pendingKey, result.incomplete.map((k) => '${k.ky}_${k.nam}').toList());
+        print('📚 [LichHoc] Còn ${result.incomplete.length} kỳ chưa quét đủ → lần sau chỉ quét lại: '
+            '${result.incomplete.map((k) => 'HK${k.ky} ${k.nam}').join(', ')}');
       }
 
       await refreshFromCache();
       await _updateWidgetSnapshot();
+      return result.complete;
     } catch (e) {
       print('❌ [LichHoc] syncLichHocFullHistory lỗi: $e');
+      return false;
     } finally {
       _isSyncingLichHocFull = false;
       _lichHocState = false;
@@ -302,10 +325,11 @@ class ScheduleProvider extends ChangeNotifier {
   }
 
   /// Full history scan lịch thi — chạy cùng syncLichHocFullHistory lần đầu
-  Future<void> syncLichThiFullHistory() async {
+  /// Trả về true chỉ khi quét đủ mọi kỳ (complete).
+  Future<bool> syncLichThiFullHistory() async {
     if (_isSyncingLichThiFull) {
       debugPrint('⚙️ [ScheduleProvider] Full history lịch thi đang chạy, bỏ qua gọi trùng.');
-      return;
+      return false;
     }
     _isSyncingLichThiFull = true;
     _lichThiState = true;
@@ -332,8 +356,10 @@ class ScheduleProvider extends ChangeNotifier {
       _lichThi = await ScheduleDb.getLichThi();
       await _updateWidgetSnapshot();
       notifyListeners();
+      return result.complete;
     } catch (e) {
       print('❌ [LichThi] syncLichThiFullHistory lỗi: $e');
+      return false;
     } finally {
       _isSyncingLichThiFull = false;
       _lichThiState = false;

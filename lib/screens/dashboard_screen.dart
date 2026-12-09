@@ -66,6 +66,11 @@ class DashboardScreen extends StatelessWidget {
                         delegate: SliverChildListDelegate([
                           const SizedBox(height: 16),
 
+                          if (p.credentialsRejected) ...[
+                            const WrongPasswordWarningCard(),
+                            const SizedBox(height: 16),
+                          ],
+
                           // Welcome
                           Padding(
                             padding: const EdgeInsets.only(left: 4),

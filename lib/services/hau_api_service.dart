@@ -16,8 +16,97 @@ export 'api/schedule_api.dart';
 export 'api/grade_api.dart';
 export 'api/finance_api.dart';
 
+/// Client HTTP cho mọi request tới server trường. Ở bản debug in thời gian từng request.
+/// [reuseConnections] = false: mỗi request mở kết nối mới (TCP + TLS) như http.get();
+/// true: giữ kết nối và dùng lại (keep-alive).
+class _TimedClient extends http.BaseClient {
+  _TimedClient({required this.reuseConnections});
+  final bool reuseConnections;
+  http.Client? _shared;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final sw = Stopwatch()..start();
+    final inner =
+        reuseConnections ? (_shared ??= http.Client()) : http.Client();
+    final label = '${request.method} ${request.url.path}'
+        '${request.url.hasQuery ? '?${request.url.query}' : ''}';
+    void done(String result) {
+      if (!reuseConnections) inner.close();
+      if (kDebugMode) {
+        debugPrint('⏱️ [HTTP] $label → $result ${sw.elapsedMilliseconds}ms '
+            '(${reuseConnections ? 'reuse' : 'new-conn'})');
+      }
+    }
+
+    final http.StreamedResponse resp;
+    try {
+      resp = await inner.send(request);
+    } catch (e) {
+      done('ERR ${e.runtimeType}');
+      rethrow;
+    }
+    // Tính thời gian đến khi đọc xong body (không chỉ đến khi có header)
+    final stream = resp.stream.transform<List<int>>(
+      StreamTransformer.fromHandlers(
+        handleError: (e, st, sink) {
+          done('ERR body ${e.runtimeType}');
+          sink.addError(e, st);
+        },
+        handleDone: (sink) {
+          done('${resp.statusCode}');
+          sink.close();
+        },
+      ),
+    );
+    return http.StreamedResponse(
+      stream,
+      resp.statusCode,
+      contentLength: resp.contentLength,
+      request: resp.request,
+      headers: resp.headers,
+      isRedirect: resp.isRedirect,
+      persistentConnection: resp.persistentConnection,
+      reasonPhrase: resp.reasonPhrase,
+    );
+  }
+}
+
+/// Loại lỗi khi đồng bộ với server trường.
+enum HauSyncError {
+  /// Không có mạng, timeout, mất kết nối.
+  network,
+
+  /// Server báo sai tài khoản hoặc mật khẩu.
+  wrongCredentials,
+
+  /// Không đăng nhập được vì server trả về bất thường (đổi endpoint, 404, 500...).
+  authFailed,
+
+  /// Đã đăng nhập nhưng trang dữ liệu trả lỗi (404, 500...).
+  server,
+}
+
+/// Kết quả [HauApiService.authedGet]: thành công thì có [response], ngược lại có [error].
+class HauFetchResult {
+  const HauFetchResult.ok(http.Response this.response)
+      : error = null,
+        detail = null;
+  const HauFetchResult.fail(HauSyncError this.error, [this.detail])
+      : response = null;
+
+  final http.Response? response;
+  final HauSyncError? error;
+  final String? detail;
+  bool get ok => response != null;
+}
+
 class HauApiService {
   static const base = 'https://tinchi.hau.edu.vn';
+
+  /// Client dùng chung cho mọi request tới server trường (xem [_TimedClient]).
+  /// Test có thể thay bằng MockClient.
+  static http.Client client = _TimedClient(reuseConnections: true);
 
   static final Map<String, String> _cookies = {};
   static String? _currentMssv;
@@ -30,9 +119,112 @@ class HauApiService {
   static bool _isReauthing = false;
   static Completer<bool>? _reauthCompleter;
 
+  /// Lý do lần đăng nhập gần nhất thất bại (null nếu thành công).
+  static HauSyncError? _lastLoginError;
+  static String? _lastLoginMessage;
+  static HauSyncError? get lastLoginError => _lastLoginError;
+  static String? get lastLoginMessage => _lastLoginMessage;
+
+  /// Server đã báo sai mật khẩu với thông tin đăng nhập đang lưu. Khi true, không tự
+  /// đăng nhập lại nữa (tránh gửi login sai liên tục → trường có thể khoá tài khoản),
+  /// cho tới khi người dùng đăng nhập lại thành công.
+  static bool _credentialsRejected = false;
+  static bool get credentialsRejected => _credentialsRejected;
+
+  /// Lần gần nhất biết chắc phiên còn dùng được (đăng nhập OK hoặc server trả dữ liệu thật).
+  static DateTime? _lastAuthOkAt;
+  /// Tăng mỗi lần đăng nhập thành công — để nhận ra phiên đã được làm mới trong lúc chờ.
+  static int _loginGen = 0;
+
+  /// Phiên vừa dùng được trong [maxAge] (phiên server hết hạn sau ~20 phút không dùng).
+  static bool sessionRecentlyOk(
+          [Duration maxAge = const Duration(minutes: 15)]) =>
+      isLoggedIn &&
+      _lastAuthOkAt != null &&
+      DateTime.now().difference(_lastAuthOkAt!) < maxAge;
+
+  /// Lỗi gom được trong một lần đồng bộ, theo khu vực ("Điểm", "Học phí"...).
+  static final Map<String, ({HauSyncError error, String? detail})> _syncErrors =
+      {};
+
+  static void resetSyncErrors() => _syncErrors.clear();
+
+  /// Lấy và xoá các lỗi đã gom.
+  static Map<String, ({HauSyncError error, String? detail})> takeSyncErrors() {
+    final copy = Map.of(_syncErrors);
+    _syncErrors.clear();
+    return copy;
+  }
+
+  static void recordSyncError(String area, HauSyncError error,
+      [String? detail]) {
+    _syncErrors.putIfAbsent(area, () => (error: error, detail: detail));
+  }
+
+  /// GET dữ liệu cần đăng nhập. Không tự theo redirect: phiên hết hạn (302/401/403
+  /// hoặc trang login) → đăng nhập lại 1 lần (dùng chung mutex) → gửi lại 1 lần.
+  /// Lỗi được ghi vào [recordSyncError] dưới tên [area] (null = không ghi, caller tự xử lý).
+  static Future<HauFetchResult> authedGet(
+    Uri url, {
+    required String? area,
+    RequestPriority priority = RequestPriority.normal,
+    Map<String, String>? extraHeaders,
+  }) async {
+    // authHeaders đọc lúc gửi: sau khi đăng nhập lại sẽ có cookie mới
+    Future<http.Response> send() => GlobalApiQueue.instance.enqueue(
+          () => getNoRedirect(url, headers: {...authHeaders, ...?extraHeaders})
+              .timeout(const Duration(seconds: 45)),
+          priority: priority,
+        );
+
+    HauFetchResult fail(HauSyncError e, [String? detail]) {
+      if (area != null) recordSyncError(area, e, detail);
+      debugPrint('⚠️ [authedGet] $area ${url.path}: $e ${detail ?? ''}');
+      return HauFetchResult.fail(e, detail);
+    }
+
+    try {
+      final gen = _loginGen;
+      var r = await send();
+      _saveCookies(r);
+      if (isLoginPage(r.body, statusCode: r.statusCode)) {
+        // Request khác đã đăng nhập lại xong trong lúc chờ → chỉ cần gửi lại bằng phiên mới
+        final reauthed =
+            _loginGen != gen ? true : await reauthenticateIfNeeded();
+        if (!reauthed) {
+          return fail(_lastLoginError ?? HauSyncError.authFailed,
+              _lastLoginMessage);
+        }
+        r = await send();
+        _saveCookies(r);
+        if (isLoginPage(r.body, statusCode: r.statusCode)) {
+          return fail(HauSyncError.authFailed,
+              'Vẫn bị chuyển về đăng nhập sau khi đăng nhập lại (HTTP ${r.statusCode})');
+        }
+      }
+      if (r.statusCode != 200) {
+        return fail(HauSyncError.server, 'HTTP ${r.statusCode}');
+      }
+      _lastAuthOkAt = DateTime.now();
+      return HauFetchResult.ok(r);
+    } on SocketException catch (e) {
+      return fail(HauSyncError.network, e.message);
+    } on TimeoutException {
+      return fail(HauSyncError.network, 'Hết thời gian chờ');
+    } on http.ClientException catch (e) {
+      return fail(HauSyncError.network, e.message);
+    } on HandshakeException catch (e) {
+      return fail(HauSyncError.network, e.message);
+    } catch (e) {
+      return fail(HauSyncError.server, '$e');
+    }
+  }
+
   /// Check if an HTML response body or status code indicates session expiration / login page
   static bool isLoginPage(String html, {int statusCode = 200}) {
     if (statusCode == 401 || statusCode == 403) return true;
+    // Response từ getNoRedirect: server HAU redirect 302 khi phiên hết hạn
+    if (statusCode == 301 || statusCode == 302) return true;
     final lower = html.toLowerCase();
     if (lower.contains('name="password"') ||
         lower.contains('name="username"') ||
@@ -55,6 +247,11 @@ class HauApiService {
       return _reauthCompleter!.future;
     }
 
+    if (_credentialsRejected) {
+      print('🔒 [Auth] Mật khẩu đã bị server từ chối → không tự đăng nhập lại');
+      return false;
+    }
+
     if (_savedMssv == null || _savedPassword == null) {
       try {
         final creds = await BgCredentials.load();
@@ -62,9 +259,13 @@ class HauApiService {
           _savedMssv = creds.mssv;
           _savedPassword = creds.pw;
         } else {
+          _lastLoginError = HauSyncError.authFailed;
+          _lastLoginMessage = 'Không có thông tin đăng nhập đã lưu';
           return false;
         }
       } catch (_) {
+        _lastLoginError = HauSyncError.authFailed;
+        _lastLoginMessage = 'Không đọc được thông tin đăng nhập đã lưu';
         return false;
       }
     }
@@ -122,6 +323,16 @@ class HauApiService {
     }
   }
 
+  /// GET không tự theo redirect. Khi phiên hết hạn, API lịch học/lịch thi
+  /// redirect 302 về /TrangChu/Home (trang 200, không có form login) — nếu tự
+  /// theo redirect thì không phân biệt được với "rỗng" thật.
+  static Future<http.Response> getNoRedirect(Uri url,
+      {Map<String, String>? headers}) async {
+    final req = http.Request('GET', url)..followRedirects = false;
+    if (headers != null) req.headers.addAll(headers);
+    return http.Response.fromStream(await client.send(req));
+  }
+
   // Expose for api/* classes
   static void saveCookies(http.Response r) => _saveCookies(r);
   static Map<String, String> get authHeaders => _authHeaders;
@@ -154,7 +365,7 @@ class HauApiService {
       _cookies.clear();
 
       // Bước 1: GET trang login để lấy cookie session + __RequestVerificationToken
-      final r1 = await http
+      final r1 = await client
           .get(Uri.parse('$base/DangNhap/Login'), headers: _baseHeaders)
           .timeout(const Duration(seconds: 20));
       _saveCookies(r1);
@@ -164,7 +375,7 @@ class HauApiService {
       // Nếu không tìm thấy token → thử lấy từ trang gốc (BASE_URL)
       String resolvedToken = csrfToken;
       if (resolvedToken.isEmpty) {
-        final r0 = await http
+        final r0 = await client
             .get(Uri.parse(base), headers: _baseHeaders)
             .timeout(const Duration(seconds: 20));
         _saveCookies(r0);
@@ -173,7 +384,7 @@ class HauApiService {
 
       // Bước 3: POST login kèm CSRF token (giống check_endpoint.py)
       final request =
-          http.Request('POST', Uri.parse('$base/DangNhap/CheckLogin'));
+          http.Request('POST', Uri.parse('$base/DangNhap/LoginUser'));
       request.headers.addAll({
         ..._baseHeaders,
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -193,7 +404,7 @@ class HauApiService {
       request.followRedirects = false;
 
       final streamed =
-          await request.send().timeout(const Duration(seconds: 20));
+          await client.send(request).timeout(const Duration(seconds: 20));
       final r2 = await http.Response.fromStream(streamed);
       _saveCookies(r2);
 
@@ -205,19 +416,42 @@ class HauApiService {
         final uri = Uri.tryParse(location);
         final message =
             uri?.queryParameters['message'] ?? 'Sai tài khoản hoặc mật khẩu';
-        return message;
+        return _loginFailed(HauSyncError.wrongCredentials, message);
+      }
+
+      // Server không redirect (404/500/200...) → endpoint đổi hoặc lỗi server, không coi là đăng nhập thành công
+      if (r2.statusCode != 302) {
+        return _loginFailed(HauSyncError.authFailed,
+            'Đăng nhập thất bại (HTTP ${r2.statusCode})');
       }
 
       // Đúng mật khẩu → location không chứa message, redirect về trang chủ
       _currentMssv = mssv;
       _savedMssv = mssv;
       _savedPassword = password;
+      _lastLoginError = null;
+      _lastLoginMessage = null;
+      _credentialsRejected = false;
+      _lastAuthOkAt = DateTime.now();
+      _loginGen++;
       return null; // null = thành công
     } on SocketException {
-      return 'Không có kết nối mạng';
+      return _loginFailed(HauSyncError.network, 'Không có kết nối mạng');
+    } on TimeoutException {
+      return _loginFailed(HauSyncError.network, 'Hết thời gian chờ');
+    } on http.ClientException {
+      return _loginFailed(HauSyncError.network, 'Không có kết nối mạng');
     } catch (e) {
-      return 'Lỗi: $e';
+      return _loginFailed(HauSyncError.authFailed, 'Lỗi: $e');
     }
+  }
+
+  /// Ghi lại lý do đăng nhập thất bại và trả về [message] (giữ nguyên kiểu trả về của [login]).
+  static String _loginFailed(HauSyncError error, String message) {
+    _lastLoginError = error;
+    _lastLoginMessage = message;
+    if (error == HauSyncError.wrongCredentials) _credentialsRejected = true;
+    return message;
   }
 
   static bool get isLoggedIn =>
@@ -229,6 +463,11 @@ class HauApiService {
     _currentMssv = null;
     _savedMssv = null;
     _savedPassword = null;
+    _credentialsRejected = false;
+    _lastLoginError = null;
+    _lastLoginMessage = null;
+    _syncErrors.clear();
+    _lastAuthOkAt = null;
   }
 
   // ── SESSION CHECK ──────────────────────────────────────────
@@ -238,7 +477,7 @@ class HauApiService {
       if (_currentMssv == 'admin') return true;
 
       final r = await GlobalApiQueue.instance.enqueue(
-        () => http
+        () => client
             .get(
               Uri.parse('$base/TrangChu/Home'),
               headers: _authHeaders,
@@ -430,20 +669,13 @@ class HauApiService {
         return MockData.student;
       }
 
-      final r = await GlobalApiQueue.instance.enqueue(
-        () => http
-            .get(
-              Uri.parse('$base/SinhVien/ThongTinSinhVien'),
-              headers: _authHeaders,
-            )
-            .timeout(const Duration(seconds: 45)),
+      final res = await authedGet(
+        Uri.parse('$base/SinhVien/ThongTinSinhVien'),
+        area: 'Thông tin sinh viên',
         priority: RequestPriority.critical,
       );
-
-      _saveCookies(r);
-      if (r.statusCode != 200 || r.body.contains('name="Password"')) {
-        return null;
-      }
+      if (!res.ok) return null;
+      final r = res.response!;
 
       final doc = html_parser.parse(r.body);
 
@@ -505,7 +737,7 @@ class HauApiService {
   static Future<List<Map<String, String>>> fetchMonCanVote() async {
     try {
       final r = await GlobalApiQueue.instance.enqueue(
-        () => http
+        () => client
             .get(
               Uri.parse('$base/KhaoSatDanhGia/KhaoSatChatLuongDay'),
               headers: _authHeaders,
@@ -532,7 +764,7 @@ class HauApiService {
   static Future<String?> fetchIdLopTC(String idMonTC, {int cn = 0}) async {
     try {
       final r = await GlobalApiQueue.instance.enqueue(
-        () => http
+        () => client
             .post(
               Uri.parse('$base/KhaoSatDanhGia/LoadID_LopTC_By_IDMonTC'),
               headers: {
@@ -557,7 +789,7 @@ class HauApiService {
       String idMonTC, String idLopTC) async {
     try {
       final r = await GlobalApiQueue.instance.enqueue(
-        () => http
+        () => client
             .get(
               Uri.parse('$base/KhaoSatDanhGia/LoadTieuChiDanhDia'
                   '?IDMonTC=$idMonTC&IDLopTC=$idLopTC&ChuyenNganh=0'),
@@ -599,7 +831,7 @@ class HauApiService {
       final ketQua = '0,${ids.map((id) => 'YK_${mucDo}_$id').join(',')}';
 
       final r = await GlobalApiQueue.instance.enqueue(
-        () => http
+        () => client
             .post(
               Uri.parse('$base/KhaoSatDanhGia/LuuKetQuaDanhGiaMonHoc'),
               headers: {
@@ -652,20 +884,13 @@ class HauApiService {
   /// khoi, ky, ma, ten, elearning (0/1), tu_chon (0/1), tin_chi, tong_tiet
   static Future<List<Map<String, String>>> fetchChuyenNganhChinh() async {
     try {
-      final r = await GlobalApiQueue.instance.enqueue(
-        () => http
-            .get(
-              Uri.parse('$base/SinhVien/ChuyenNganhChinh'),
-              headers: authHeaders,
-            )
-            .timeout(const Duration(seconds: 45)),
-        priority: RequestPriority.normal,
+      // Không thuộc lượt đồng bộ chung nên không ghi lỗi (area: null)
+      final res = await authedGet(
+        Uri.parse('$base/SinhVien/ChuyenNganhChinh'),
+        area: null,
       );
-
-      saveCookies(r);
-      if (r.statusCode != 200 || r.body.contains('name="Password"')) {
-        return [];
-      }
+      if (!res.ok) return [];
+      final r = res.response!;
 
       final doc = parseHtml(r.body);
       // Try common table selectors

@@ -1,10 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import '../../models/models.dart';
 import '../hau_api_service.dart';
 import '../mock_data.dart';
 import '../db/grade_db.dart';
-import '../global_api_queue.dart';
 
 typedef DiemResult = ({
   List<DiemMonHoc> diem,
@@ -17,39 +15,11 @@ class GradeApi {
 
   static Future<List<DiemMonHoc>> fetchDiem() async {
     try {
-      var r = await GlobalApiQueue.instance.enqueue(
-        () => http
-            .get(
-              Uri.parse('${HauApiService.base}/TraCuuDiem/Index'),
-              headers: HauApiService.authHeaders,
-            )
-            .timeout(const Duration(seconds: 45)),
-        priority: RequestPriority.normal,
-      );
-
-      HauApiService.saveCookies(r);
-      if (r.statusCode != 200 ||
-          HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-        if (HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-          final reauthed = await HauApiService.reauthenticateIfNeeded();
-          if (reauthed) {
-            r = await GlobalApiQueue.instance.enqueue(
-              () => http
-                  .get(
-                    Uri.parse('${HauApiService.base}/TraCuuDiem/Index'),
-                    headers: HauApiService.authHeaders,
-                  )
-                  .timeout(const Duration(seconds: 45)),
-              priority: RequestPriority.normal,
-            );
-            HauApiService.saveCookies(r);
-          }
-        }
-        if (r.statusCode != 200 ||
-            HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-          return [];
-        }
-      }
+      final res = await HauApiService.authedGet(
+          Uri.parse('${HauApiService.base}/TraCuuDiem/Index'),
+          area: 'Điểm');
+      if (!res.ok) return [];
+      final r = res.response!;
 
       // Extract candidate table using Grade signature markers rather than relying on table[0]
       final doc = HauApiService.parseHtml(r.body);
@@ -232,10 +202,12 @@ class GradeApi {
     }
   }
 
+  /// [errorArea]: tên khu vực ghi lỗi đồng bộ; null = không ghi (lần thử còn được retry sau).
   static Future<DiemResult> fetchDiemWithSummary({
     required int hocKy,
     required int namHoc,
     int chuyenNganh = 0,
+    String? errorArea = 'Điểm',
   }) async {
     try {
       final url =
@@ -248,41 +220,17 @@ class GradeApi {
         },
       );
 
-      var r = await GlobalApiQueue.instance.enqueue(
-        () => http.get(url, headers: {
-          ...HauApiService.authHeaders,
-          'Accept': 'text/html, */*; q=0.01',
-          'X-Requested-With': 'XMLHttpRequest',
-          'Referer': '${HauApiService.base}/TraCuuDiem/Index',
-        }).timeout(const Duration(seconds: 45)),
-        priority: RequestPriority.normal,
-      );
-
-      HauApiService.saveCookies(r);
-      if (r.statusCode != 200 ||
-          r.body.length < 200 ||
-          HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-        if (HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-          final reauthed = await HauApiService.reauthenticateIfNeeded();
-          if (reauthed) {
-            r = await GlobalApiQueue.instance.enqueue(
-              () => http.get(url, headers: {
-                ...HauApiService.authHeaders,
-                'Accept': 'text/html, */*; q=0.01',
-                'X-Requested-With': 'XMLHttpRequest',
-                'Referer': '${HauApiService.base}/TraCuuDiem/Index',
-              }).timeout(const Duration(seconds: 45)),
-              priority: RequestPriority.normal,
-            );
-            HauApiService.saveCookies(r);
-          }
-        }
-        if (r.statusCode != 200 ||
-            r.body.length < 200 ||
-            HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-          return (diem: <DiemMonHoc>[], summary: null, success: false);
-        }
+      final res = await HauApiService.authedGet(url,
+          area: errorArea,
+          extraHeaders: {
+            'Accept': 'text/html, */*; q=0.01',
+            'X-Requested-With': 'XMLHttpRequest',
+            'Referer': '${HauApiService.base}/TraCuuDiem/Index',
+          });
+      if (!res.ok || res.response!.body.length < 200) {
+        return (diem: <DiemMonHoc>[], summary: null, success: false);
       }
+      final r = res.response!;
 
       final summary = _parseDiemSummary(r.body);
       final doc = HauApiService.parseHtml(r.body);
@@ -387,7 +335,11 @@ class GradeApi {
   }) async {
     DiemResult last = (diem: <DiemMonHoc>[], summary: null, success: false);
     for (int attempt = 0; attempt < maxAttempts; attempt++) {
-      last = await fetchDiemWithSummary(hocKy: hocKy, namHoc: namHoc);
+      // Chỉ lần thử cuối mới ghi lỗi đồng bộ
+      last = await fetchDiemWithSummary(
+          hocKy: hocKy,
+          namHoc: namHoc,
+          errorArea: attempt == maxAttempts - 1 ? 'Điểm' : null);
       if (last.success) return last;
       if (attempt < maxAttempts - 1) {
         await Future.delayed(Duration(milliseconds: 300 * (attempt + 1)));
@@ -548,19 +500,12 @@ class GradeApi {
 
 // Fetch trang Index để lấy summary TỔNG
     try {
-      final indexResp = await GlobalApiQueue.instance.enqueue(
-        () => http
-            .get(
-              Uri.parse('${HauApiService.base}/TraCuuDiem/Index'),
-              headers: HauApiService.authHeaders,
-            )
-            .timeout(const Duration(seconds: 45)),
-        priority: RequestPriority.normal,
+      final indexRes = await HauApiService.authedGet(
+        Uri.parse('${HauApiService.base}/TraCuuDiem/Index'),
+        area: 'Điểm',
       );
-      HauApiService.saveCookies(indexResp);
-      if (indexResp.statusCode == 200 &&
-          !indexResp.body.contains('name="Password"')) {
-        latestSummary = _parseDiemSummary(indexResp.body);
+      if (indexRes.ok) {
+        latestSummary = _parseDiemSummary(indexRes.response!.body);
         print('📊 Index summary: tbc10=${latestSummary?.tbcTichLuyHe10}');
       }
     } catch (e) {
@@ -578,21 +523,18 @@ class GradeApi {
         'ChuyenNganh': '0',
       });
 
-      final overviewResp = await GlobalApiQueue.instance.enqueue(
-        () => http.get(overviewUrl, headers: {
-          ...HauApiService.authHeaders,
+      final overviewRes = await HauApiService.authedGet(
+        overviewUrl,
+        area: 'Điểm',
+        extraHeaders: {
           'Accept': 'text/html, */*; q=0.01',
           'X-Requested-With': 'XMLHttpRequest',
           'Referer': '${HauApiService.base}/TraCuuDiem/Index',
-        }).timeout(const Duration(seconds: 45)),
-        priority: RequestPriority.normal,
+        },
       );
+      final overviewResp = overviewRes.response;
 
-      HauApiService.saveCookies(overviewResp);
-
-      if (overviewResp.statusCode == 200 &&
-          overviewResp.body.length > 200 &&
-          !overviewResp.body.contains('name="Password"')) {
+      if (overviewResp != null && overviewResp.body.length > 200) {
         // Cập nhật summary từ overview nếu chưa có
         final overviewSummary = _parseDiemSummary(overviewResp.body);
         latestSummary ??= overviewSummary;
@@ -687,7 +629,9 @@ class GradeApi {
           : kyList.length;
       final batch = kyList.sublist(start, end);
       final results = await Future.wait(
-        batch.map((k) => fetchDiemWithSummary(hocKy: k.ky, namHoc: k.nam)),
+        // Pass 1 chưa ghi lỗi: kỳ lỗi còn được retry ở pass 2
+        batch.map((k) =>
+            fetchDiemWithSummary(hocKy: k.ky, namHoc: k.nam, errorArea: null)),
       );
 
       for (int i = 0; i < batch.length; i++) {

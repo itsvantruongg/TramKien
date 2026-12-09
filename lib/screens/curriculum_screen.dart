@@ -325,8 +325,11 @@ class _CourseCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: SurfaceCard(
         padding: const EdgeInsets.all(14),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
+        // IntrinsicHeight: cho box số tín chỉ căn giữa theo chiều cao thẻ, cột "TC" vẫn bám trên
+        child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Center(
+              child: Container(
             width: 40,
             height: 40,
             decoration: BoxDecoration(
@@ -339,7 +342,7 @@ class _CourseCard extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: color))),
-          ),
+          )),
           const SizedBox(width: 12),
           Expanded(
               child: Column(
@@ -382,7 +385,7 @@ class _CourseCard extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 13, fontWeight: FontWeight.w800, color: color)),
           ]),
-        ]),
+        ])),
       ),
     );
   }

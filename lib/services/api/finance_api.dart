@@ -1,9 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import '../hau_api_service.dart';
 import '../database_service.dart';
 import '../mock_data.dart';
-import '../global_api_queue.dart';
 
 class FinanceApi {
   // ── PARSE HELPER ──────────────────────────────────────────
@@ -74,41 +72,15 @@ class FinanceApi {
         return;
       }
 
-      var r = await GlobalApiQueue.instance.enqueue(
-        () => http
-            .get(
-              Uri.parse('${HauApiService.base}/TraCuuHocPhi/Index'),
-              headers: HauApiService.authHeaders,
-            )
-            .timeout(const Duration(seconds: 45)),
-        priority: RequestPriority.normal,
+      final res = await HauApiService.authedGet(
+        Uri.parse('${HauApiService.base}/TraCuuHocPhi/Index'),
+        area: 'Học phí',
       );
-
-      HauApiService.saveCookies(r);
-      if (r.statusCode != 200 ||
-          HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-        if (HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-          final reauthed = await HauApiService.reauthenticateIfNeeded();
-          if (reauthed) {
-            r = await GlobalApiQueue.instance.enqueue(
-              () => http
-                  .get(
-                    Uri.parse('${HauApiService.base}/TraCuuHocPhi/Index'),
-                    headers: HauApiService.authHeaders,
-                  )
-                  .timeout(const Duration(seconds: 45)),
-              priority: RequestPriority.normal,
-            );
-            HauApiService.saveCookies(r);
-          }
-        }
-        if (r.statusCode != 200 ||
-            HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-          debugPrint(
-              '💰 [Finance] Session expired or invalid status: ${r.statusCode}');
-          return;
-        }
+      if (!res.ok) {
+        debugPrint('💰 [Finance] Không tải được: ${res.error} ${res.detail ?? ''}');
+        return;
       }
+      final r = res.response!;
 
       final allTables = _parseAllTables(r.body);
       debugPrint('💰 [Finance] Found ${allTables.length} tables in page');
@@ -193,6 +165,7 @@ class FinanceApi {
       debugPrint('💰 [Finance] Done saving');
     } catch (e) {
       debugPrint('💰 [Finance] Error: $e');
+      HauApiService.recordSyncError('Học phí', HauSyncError.server, '$e');
     }
   }
 

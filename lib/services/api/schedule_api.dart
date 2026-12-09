@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/models.dart';
 import '../hau_api_service.dart';
@@ -33,36 +32,12 @@ class ScheduleApi {
         },
       );
 
-      var r = await GlobalApiQueue.instance.enqueue(
-        () => http
-            .get(url, headers: HauApiService.authHeaders)
-            .timeout(const Duration(seconds: 45)),
-        priority: priority,
-      );
-      HauApiService.saveCookies(r);
-
-      // Check session expiration / login HTML
-      if (r.statusCode != 200 ||
-          r.body.length < 200 ||
-          HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-        if (HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-          final reauthed = await HauApiService.reauthenticateIfNeeded();
-          if (reauthed) {
-            r = await GlobalApiQueue.instance.enqueue(
-              () => http
-                  .get(url, headers: HauApiService.authHeaders)
-                  .timeout(const Duration(seconds: 45)),
-              priority: priority,
-            );
-            HauApiService.saveCookies(r);
-          }
-        }
-        if (r.statusCode != 200 ||
-            r.body.length < 200 ||
-            HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-          return (items: <LichHoc>[], success: false);
-        }
+      final res = await HauApiService.authedGet(url,
+          area: 'Lịch học', priority: priority);
+      if (!res.ok || res.response!.body.length < 200) {
+        return (items: <LichHoc>[], success: false);
       }
+      final r = res.response!;
 
       final doc = HauApiService.parseHtml(r.body);
       final tableRows = doc.querySelectorAll('table tbody tr');
@@ -293,13 +268,27 @@ class ScheduleApi {
     );
   }
 
-  static Future<LichHocScanResult> fetchLichHocFromStartWithStatus({
+  /// [onlyKy]: chỉ quét các kỳ này (dùng khi quét lại kỳ còn thiếu); null = quét toàn bộ.
+  /// [excludeKy]: bỏ qua kỳ này (kỳ hiện tại đã được syncLichHoc tải ở tầng 1).
+  /// [incomplete] trả về các kỳ chưa quét đủ để lần sau chỉ quét lại chúng.
+  static Future<
+      ({
+        List<LichHoc> items,
+        bool complete,
+        List<({int ky, int nam})> incomplete
+      })> fetchLichHocFromStartWithStatus({
     String? mssv,
+    List<({int ky, int nam})>? onlyKy,
+    ({int ky, int nam})? excludeKy,
   }) async {
     if (HauApiService.currentMssv == 'admin' && MockData.isEnabled) {
       final prefs = await SharedPreferences.getInstance();
       final useSetB = prefs.getBool('debug_demo_set_b') ?? false;
-      return (items: useSetB ? MockData.getLichHocSetB() : MockData.getLichHoc(), complete: true);
+      return (
+        items: useSetB ? MockData.getLichHocSetB() : MockData.getLichHoc(),
+        complete: true,
+        incomplete: <({int ky, int nam})>[]
+      );
     }
 
     final startYear =
@@ -308,19 +297,29 @@ class ScheduleApi {
     final currentNamHoc = now.month >= 8 ? now.year : now.year - 1;
     final currentHocKy = now.month >= 8 ? 1 : 2;
 
-    final kyList = <({int ky, int nam})>[];
-    for (int nam = startYear; nam <= currentNamHoc; nam++) {
-      kyList.add((ky: 1, nam: nam));
-      kyList.add((ky: 2, nam: nam));
+    var kyList = <({int ky, int nam})>[];
+    if (onlyKy != null) {
+      kyList = List.of(onlyKy);
+    } else {
+      for (int nam = startYear; nam <= currentNamHoc; nam++) {
+        kyList.add((ky: 1, nam: nam));
+        kyList.add((ky: 2, nam: nam));
+      }
+    }
+    if (excludeKy != null) {
+      kyList.remove(excludeKy);
     }
 
     print('🗓️ [LichHoc] mssv=$mssv startYear=$startYear '
         'currentNamHoc=$currentNamHoc tháng=${now.month} '
-        '→ ${kyList.length} kỳ cần fetch (không skip)');
+        '→ ${kyList.length} kỳ cần fetch'
+        '${onlyKy != null ? ' (chỉ quét lại kỳ còn thiếu)' : ''}'
+        '${excludeKy != null ? ' (bỏ HK${excludeKy.ky} ${excludeKy.nam} đã tải ở tầng 1)' : ''}');
 
     final allResults = <LichHoc>[];
     final globalSeen = <String>{};
     bool complete = true;
+    final incomplete = <({int ky, int nam})>[];
 
     final results = await Future.wait(kyList.map((k) {
       final isCurrent = (k.ky == currentHocKy && k.nam == currentNamHoc);
@@ -340,6 +339,7 @@ class ScheduleApi {
 
       if (!result.complete) {
         complete = false;
+        incomplete.add(k);
         print('   🔴 $kyLabel: lỗi sau retry');
       } else if (result.items.isEmpty) {
         print('   ⚪ $kyLabel: rỗng (chưa có lịch)');
@@ -358,7 +358,7 @@ class ScheduleApi {
 
     print('\n🏁 [LichHoc] Tổng kết: ${allResults.length} bản ghi unique '
         'từ ${kyList.length} kỳ complete=$complete');
-    return (items: allResults, complete: complete);
+    return (items: allResults, complete: complete, incomplete: incomplete);
   }
 
   static Future<List<LichHoc>> fetchLichHocFromStart({String? mssv}) async {
@@ -417,49 +417,23 @@ class ScheduleApi {
         queryParameters: {'HocKy': '$hocKy', 'NamHoc': '$namHoc'},
       );
 
-      var r = await GlobalApiQueue.instance.enqueue(
-        () => http
-            .get(url, headers: HauApiService.authHeaders)
-            .timeout(const Duration(seconds: 45)),
-        priority: priority,
-      );
-      HauApiService.saveCookies(r);
-
-      if (r.statusCode != 200 ||
-          r.body.length < 200 ||
-          HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-        if (HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-          final reauthed = await HauApiService.reauthenticateIfNeeded();
-          if (reauthed) {
-            r = await GlobalApiQueue.instance.enqueue(
-              () => http
-                  .get(url, headers: HauApiService.authHeaders)
-                  .timeout(const Duration(seconds: 45)),
-              priority: priority,
-            );
-            HauApiService.saveCookies(r);
-          }
-        }
-        if (r.statusCode != 200 ||
-            r.body.length < 200 ||
-            HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
-          r = await GlobalApiQueue.instance.enqueue(
-            () => http
-                .get(
-                  Uri.parse('${HauApiService.base}/TraCuuLichThi/Index'),
-                  headers: HauApiService.authHeaders,
-                )
-                .timeout(const Duration(seconds: 45)),
-            priority: priority,
-          );
-          HauApiService.saveCookies(r);
-        }
+      // area: null → chưa ghi lỗi; chỉ ghi theo kết quả cuối (sau khi thử trang Index)
+      var res = await HauApiService.authedGet(url,
+          area: null, priority: priority);
+      // Trang chi tiết lỗi hoặc quá ngắn → thử trang Index (giữ hành vi cũ).
+      // Mất mạng / không đăng nhập được thì thử Index cũng vô ích.
+      if ((res.ok && res.response!.body.length < 200) ||
+          res.error == HauSyncError.server) {
+        res = await HauApiService.authedGet(
+            Uri.parse('${HauApiService.base}/TraCuuLichThi/Index'),
+            area: null,
+            priority: priority);
       }
-
-      if (r.statusCode != 200 ||
-          HauApiService.isLoginPage(r.body, statusCode: r.statusCode)) {
+      if (!res.ok) {
+        HauApiService.recordSyncError('Lịch thi', res.error!, res.detail);
         return (items: <LichThi>[], success: false);
       }
+      final r = res.response!;
 
       final rows = HauApiService.parseTable(r.body);
       if (rows.isNotEmpty) {

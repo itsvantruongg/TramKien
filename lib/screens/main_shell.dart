@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/app_provider.dart';
 import '../theme/app_theme.dart';
 import '../services/widget_data_sync_service.dart';
 import 'dashboard_screen.dart';
@@ -26,9 +28,16 @@ class _MainShellState extends State<MainShell>
 
   final PageStorageBucket _bucket = PageStorageBucket();
 
+  late final AppProvider _app;
+  late int _seenSyncErrorSeq;
+
   @override
   void initState() {
     super.initState();
+    // Báo lỗi đồng bộ (cả làm mới thủ công lẫn tự động) bằng SnackBar, mỗi lần lỗi một lần
+    _app = context.read<AppProvider>();
+    _seenSyncErrorSeq = _app.syncErrorSeq;
+    _app.addListener(_onSyncError);
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 220),
@@ -101,8 +110,22 @@ class _MainShellState extends State<MainShell>
     } catch (_) {}
   }
 
+  void _onSyncError() {
+    if (_app.syncErrorSeq == _seenSyncErrorSeq) return;
+    _seenSyncErrorSeq = _app.syncErrorSeq;
+    final msg = _app.lastSyncError;
+    if (msg == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(msg),
+        duration: const Duration(seconds: 5),
+      ));
+  }
+
   @override
   void dispose() {
+    _app.removeListener(_onSyncError);
     _animController.dispose();
     super.dispose();
   }
