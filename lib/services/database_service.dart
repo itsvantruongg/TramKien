@@ -14,7 +14,7 @@ export 'app_info_service.dart';
 class DatabaseService {
   static Database? _db;
   static const _version = 18;
-  static const String currentAppVersion = '1.1.0+5';
+  static const String currentAppVersion = '1.1.1+7';
   static Future<String> getAppVersion() => AppInfoService.getAppVersion();
   static String _currentMssv = '';
   static String get currentMssv => _currentMssv;
