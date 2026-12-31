@@ -44,7 +44,7 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# 🔐 Sensitive files - DO NOT COMMIT
+# Sensitive files - DO NOT COMMIT
 android/local.properties
 android/key.properties
 ios/Runner/Info.plist
@@ -58,12 +58,13 @@ android/app/google-services.json
 ios/Runner/GoogleService-Info.plist
 lib/firebase_options.dart
 
-# 📝 Temporary/Log files
+# Temporary/Log files
 *.txt
 *.log
 build_log.txt
 errors.txt
 temp_output.txt
+*.zip
 
 # IDEs
 *.iml
@@ -82,3 +83,5 @@ temp_output.txt
 *.db
 *.sql
 /docs/
+
+/graphify-out

@@ -11,10 +11,13 @@ import 'database_service.dart';
 import 'mock_data.dart';
 import 'global_api_queue.dart';
 
+import 'api/curriculum_api.dart';
+
 // Re-export API classes for easier access
 export 'api/schedule_api.dart';
 export 'api/grade_api.dart';
 export 'api/finance_api.dart';
+export 'api/curriculum_api.dart';
 
 /// Client HTTP cho mọi request tới server trường. Ở bản debug in thời gian từng request.
 /// [reuseConnections] = false: mỗi request mở kết nối mới (TCP + TLS) như http.get();
@@ -883,83 +886,8 @@ class HauApiService {
   /// Trả về list môn học với keys:
   /// khoi, ky, ma, ten, elearning (0/1), tu_chon (0/1), tin_chi, tong_tiet
   static Future<List<Map<String, String>>> fetchChuyenNganhChinh() async {
-    try {
-      // Không thuộc lượt đồng bộ chung nên không ghi lỗi (area: null)
-      final res = await authedGet(
-        Uri.parse('$base/SinhVien/ChuyenNganhChinh'),
-        area: null,
-      );
-      if (!res.ok) return [];
-      final r = res.response!;
-
-      final doc = parseHtml(r.body);
-      // Try common table selectors
-      final table = doc.querySelector('table.table') ??
-          doc.querySelector('.table-bordered') ??
-          doc.querySelector('table');
-      if (table == null) return [];
-
-      final rows = table.querySelectorAll('tr');
-      if (rows.length < 2) return [];
-
-      final result = <Map<String, String>>[];
-      String currentKhoi = '';
-      String currentKy = '';
-
-      for (int i = 1; i < rows.length; i++) {
-        final cells = rows[i].querySelectorAll('td');
-        if (cells.isEmpty) continue;
-
-        final cnt = cells.length;
-        int offset = 0;
-
-        // Bảng có tối đa 10 cột:
-        // [0]Khối [1]Kỳ [2]Mã [3]Tên [4]EL [5]TC [6]SoTC [7]TongTiet [8]ChiTiet [9]TaiLieu
-        // Khi Khối rowspan nhiều dòng → các dòng con sẽ thiếu 1-2 cell đầu
-        if (cnt >= 10) {
-          currentKhoi = cells[0].text.trim();
-          currentKy = cells[1].text.trim();
-          offset = 2;
-        } else if (cnt == 9) {
-          currentKy = cells[0].text.trim();
-          offset = 1;
-        }
-        // cnt <= 8: cùng Khối, cùng Kỳ → offset = 0
-
-        if (cnt - offset < 6) continue; // hàng không đủ dữ liệu
-
-        // Elearning / Tự chọn: check bằng child elements (icon, input...)
-        bool hasContent(int idx) {
-          if (idx >= cells.length) return false;
-          final c = cells[idx];
-          return c.text.trim().isNotEmpty || c.children.isNotEmpty;
-        }
-
-        final ma = cells[offset].text.trim();
-        final ten = cells[offset + 1].text.trim();
-        if (ma.isEmpty && ten.isEmpty) continue;
-
-        result.add({
-          'khoi': currentKhoi,
-          'ky': currentKy,
-          'ma': ma,
-          'ten': ten,
-          'elearning': hasContent(offset + 2) ? '1' : '0',
-          'tu_chon': hasContent(offset + 3) ? '1' : '0',
-          'tin_chi':
-              (offset + 4 < cells.length) ? cells[offset + 4].text.trim() : '',
-          'tong_tiet':
-              (offset + 5 < cells.length) ? cells[offset + 5].text.trim() : '',
-        });
-      }
-
-      return result
-          .where((m) => m['ten']!.isNotEmpty || m['ma']!.isNotEmpty)
-          .toList();
-    } catch (e) {
-      print('fetchChuyenNganhChinh error: $e');
-      return [];
-    }
+    final res = await CurriculumApi.fetchChuyenNganhChinh();
+    return res.items;
   }
 }
 

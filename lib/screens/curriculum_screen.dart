@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
-import '../services/hau_api_service.dart';
 import '../providers/app_provider.dart';
+import '../services/global_api_queue.dart';
 import '../widgets/shared_widgets.dart';
-import '../services/mock_data.dart';
 
 class CurriculumScreen extends StatefulWidget {
   const CurriculumScreen({super.key});
@@ -13,73 +12,72 @@ class CurriculumScreen extends StatefulWidget {
 }
 
 class _CurriculumScreenState extends State<CurriculumScreen> {
-  List<Map<String, String>> _data = [];
-  bool _loading = true;
-  String? _error;
-
   @override
   void initState() {
     super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final app = context.read<AppProvider>();
+      final cp = app.curriculumProvider;
+      if (cp.courses.isEmpty && !cp.loading) {
+        _refresh(forceRefresh: false);
+      }
     });
-    try {
-      List<Map<String, String>> result;
+  }
 
-      if (HauApiService.currentMssv == 'admin' && MockData.isEnabled) {
-        result = MockData.getChuyenNganhChinh();
-      } else {
-        result = await HauApiService.fetchChuyenNganhChinh();
-      }
+  Future<void> _refresh({bool forceRefresh = true}) async {
+    final app = context.read<AppProvider>();
+    final cp = app.curriculumProvider;
+    await cp.syncCurriculum(
+      forceRefresh: forceRefresh,
+      priority: RequestPriority.high,
+    );
+    if (!mounted) return;
 
-      if (mounted) {
-        setState(() {
-          _data = result;
-          _loading = false;
-        });
-        final mandatoryTC =
-            result.where((m) => m['tu_chon'] != '1').fold(0, (s, m) {
-          final tc = double.tryParse(m['tin_chi'] ?? '');
-          return s + (tc?.round() ?? 0);
-        });
-        if (mandatoryTC > 0 && mounted) {
-          context
-              .read<AppProvider>()
-              .setCurriculumMandatoryCredits(mandatoryTC);
+    if (cp.mandatoryCredits > 0) {
+      await app.setCurriculumMandatoryCredits(cp.mandatoryCredits);
+    }
+
+    if (mounted && cp.error != null && cp.courses.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Không làm mới được: ${cp.error}'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  List<Widget> _buildLazyItems(
+      Map<String, Map<String, List<Map<String, String>>>> grouped) {
+    final items = <Widget>[];
+    for (final khoiEntry in grouped.entries) {
+      items.add(_KhoiHeader(
+          title: khoiEntry.key.isEmpty ? 'Chung' : khoiEntry.key));
+      items.add(const SizedBox(height: 8));
+      for (final kyEntry in khoiEntry.value.entries) {
+        items.add(_KyBadge(ky: kyEntry.key));
+        items.add(const SizedBox(height: 8));
+        for (final course in kyEntry.value) {
+          items.add(_CourseCard(course: course));
         }
+        items.add(const SizedBox(height: 4));
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.toString();
-          _loading = false;
-        });
-      }
+      items.add(const SizedBox(height: 12));
     }
+    return items;
   }
-
-  Map<String, Map<String, List<Map<String, String>>>> get _grouped {
-    final m = <String, Map<String, List<Map<String, String>>>>{};
-    for (final r in _data) {
-      final k = r['khoi'] ?? '';
-      final ky = r['ky'] ?? '';
-      m.putIfAbsent(k, () => {}).putIfAbsent(ky, () => []).add(r);
-    }
-    return m;
-  }
-
-  int get _totalTinChi => _data.fold(0, (s, m) {
-        final tc = double.tryParse(m['tin_chi'] ?? '');
-        return s + (tc?.round() ?? 0);
-      });
 
   @override
   Widget build(BuildContext context) {
+    final cp = context.watch<AppProvider>().curriculumProvider;
+    final data = cp.courses;
+    final loading = cp.loading;
+    final error = cp.error;
+    final grouped = cp.groupedCourses;
+    final totalTinChi = cp.totalCredits;
+    final lazyItems = data.isEmpty ? const <Widget>[] : _buildLazyItems(grouped);
+
     return Scaffold(
       backgroundColor: AppTheme.surface,
       body: Column(
@@ -121,31 +119,60 @@ class _CurriculumScreenState extends State<CurriculumScreen> {
                     IconButton(
                       icon: const Icon(Icons.refresh_rounded,
                           color: AppTheme.primary),
-                      onPressed: _load,
+                      onPressed: loading ? null : () => _refresh(forceRefresh: true),
                     ),
                   ]),
                 )),
           ),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: _load,
-              child: CustomScrollView(slivers: [
-                if (_loading)
+              onRefresh: () => _refresh(forceRefresh: true),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                if (loading && data.isEmpty)
                   const SliverFillRemaining(
                       child: Center(child: CircularProgressIndicator()))
-                else if (_error != null)
+                else if (error != null && data.isEmpty)
+                  SliverFillRemaining(
+                      child: Center(
+                          child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.error_outline,
+                            color: AppTheme.error, size: 48),
+                        const SizedBox(height: 12),
+                        const Text('Không tải được dữ liệu'),
+                        const SizedBox(height: 6),
+                        Text(
+                          error,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 12, color: AppTheme.outline),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                            onPressed: () => _refresh(forceRefresh: true),
+                            child: const Text('Thử lại')),
+                      ],
+                    ),
+                  )))
+                else if (data.isEmpty)
                   SliverFillRemaining(
                       child: Center(
                           child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.error_outline,
-                          color: AppTheme.error, size: 48),
+                      const Icon(Icons.menu_book_outlined,
+                          color: AppTheme.outline, size: 48),
                       const SizedBox(height: 12),
-                      const Text('Không tải được dữ liệu'),
+                      const Text('Chưa có dữ liệu chương trình đào tạo'),
                       const SizedBox(height: 8),
                       OutlinedButton(
-                          onPressed: _load, child: const Text('Thử lại')),
+                          onPressed: () => _refresh(forceRefresh: true),
+                          child: const Text('Tải lại')),
                     ],
                   )))
                 else ...[
@@ -157,16 +184,16 @@ class _CurriculumScreenState extends State<CurriculumScreen> {
                         child: Row(children: [
                       Expanded(
                           child: _StatBox(
-                              label: 'Tổng môn học', value: '${_data.length}')),
+                              label: 'Tổng môn học', value: '${data.length}')),
                       Container(width: 1, height: 48, color: Colors.white24),
                       Expanded(
                           child: _StatBox(
-                              label: 'Tổng tín chỉ', value: '$_totalTinChi')),
+                              label: 'Tổng tín chỉ', value: '$totalTinChi')),
                       Container(width: 1, height: 48, color: Colors.white24),
                       Expanded(
                           child: _StatBox(
                               label: 'Khối kiến thức',
-                              value: '${_grouped.length}')),
+                              value: '${grouped.length}')),
                     ])),
                   )),
 
@@ -184,27 +211,15 @@ class _CurriculumScreenState extends State<CurriculumScreen> {
                     ]),
                   )),
 
-                  // Grouped list
+                  // Grouped list (lazy-built cho máy yếu)
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
                     sliver: SliverList(
-                        delegate: SliverChildListDelegate([
-                      for (final khoiEntry in _grouped.entries) ...[
-                        _KhoiHeader(
-                            title: khoiEntry.key.isEmpty
-                                ? 'Chung'
-                                : khoiEntry.key),
-                        const SizedBox(height: 8),
-                        for (final kyEntry in khoiEntry.value.entries) ...[
-                          _KyBadge(ky: kyEntry.key),
-                          const SizedBox(height: 8),
-                          for (final course in kyEntry.value)
-                            _CourseCard(course: course),
-                          const SizedBox(height: 4),
-                        ],
-                        const SizedBox(height: 12),
-                      ],
-                    ])),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) => lazyItems[index],
+                        childCount: lazyItems.length,
+                      ),
+                    ),
                   ),
                 ],
               ]),
@@ -325,11 +340,8 @@ class _CourseCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: SurfaceCard(
         padding: const EdgeInsets.all(14),
-        // IntrinsicHeight: cho box số tín chỉ căn giữa theo chiều cao thẻ, cột "TC" vẫn bám trên
-        child: IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Center(
-              child: Container(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Container(
             width: 40,
             height: 40,
             decoration: BoxDecoration(
@@ -342,7 +354,7 @@ class _CourseCard extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: color))),
-          )),
+          ),
           const SizedBox(width: 12),
           Expanded(
               child: Column(
@@ -380,12 +392,11 @@ class _CourseCard extends StatelessWidget {
                     const _Tag('Bắt buộc', AppTheme.primary),
                 ]),
               ])),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('$tc TC',
-                style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w800, color: color)),
-          ]),
-        ])),
+          const SizedBox(width: 8),
+          Text('$tc TC',
+              style: TextStyle(
+                  fontSize: 13, fontWeight: FontWeight.w800, color: color)),
+        ]),
       ),
     );
   }

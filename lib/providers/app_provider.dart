@@ -4,12 +4,14 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../services/hau_api_service.dart';
+import '../services/global_api_queue.dart';
 import '../services/database_service.dart';
 import '../services/notification_service.dart';
 import '../services/background_sync_service.dart';
 import './schedule_provider.dart';
 import './grade_provider.dart';
 import './finance_provider.dart';
+import './curriculum_provider.dart';
 import '../services/local_notification_service.dart';
 import '../services/widget_data_sync_service.dart';
 import '../services/widget/widget_snapshot_generator.dart';
@@ -29,6 +31,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   late ScheduleProvider scheduleProvider;
   late GradeProvider gradeProvider;
   late FinanceProvider financeProvider;
+  late CurriculumProvider curriculumProvider;
 
   // ── State ────────────────────────────────
   AuthState _authState = AuthState.unknown;
@@ -143,11 +146,13 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     scheduleProvider = ScheduleProvider();
     gradeProvider = GradeProvider();
     financeProvider = FinanceProvider();
+    curriculumProvider = CurriculumProvider();
 
     // Lắng nghe thay đổi từ sub-providers
     scheduleProvider.addListener(_onSubProviderChanged);
     gradeProvider.addListener(_onSubProviderChanged);
     financeProvider.addListener(_onSubProviderChanged);
+    curriculumProvider.addListener(_onSubProviderChanged);
 
     // Đăng ký lắng nghe trạng thái vòng đời của ứng dụng
     WidgetsBinding.instance.addObserver(this);
@@ -483,6 +488,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       scheduleProvider.clearData();
       gradeProvider.clearData();
       financeProvider.clearData();
+      curriculumProvider.clearData();
 
       _isCacheLoaded = false;
       _isSyncingHistory = false;
@@ -598,7 +604,22 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       await refreshUnreadCount();
       notifyListeners(); // Gỡ bỏ ngay lập tức lớp phủ xám mờ trên Dashboard
 
-      // ── TẦNG 2 CHẠY NGẦM BACKGROUND: Quét lịch cũ của các năm trước (nếu là lần đầu đăng nhập) ──
+      // ── TẦNG 2 CHẠY NGẦM BACKGROUND: Đồng bộ CTĐT (TTL 24h) & lịch cũ ──
+      unawaited(() async {
+        try {
+          await curriculumProvider.syncCurriculum(
+            forceRefresh: forceRefresh,
+            priority: RequestPriority.low,
+          );
+          if (curriculumProvider.mandatoryCredits > 0) {
+            await setCurriculumMandatoryCredits(
+                curriculumProvider.mandatoryCredits);
+          }
+        } catch (e) {
+          debugPrint('⚠️ Error background sync curriculum: $e');
+        }
+      }());
+
       final syncPrefs = await SharedPreferences.getInstance();
       final historyKey = 'has_done_history_schedule_$_currentMssv';
       final hasDoneHistory = syncPrefs.getBool(historyKey) ?? false;
@@ -792,6 +813,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       await scheduleProvider.refreshFromCache();
       await gradeProvider.refreshFromCache();
       await financeProvider.refreshFromCache();
+      await curriculumProvider.refreshFromCache();
       // Load curriculum credits
       final prefs = await SharedPreferences.getInstance();
       _curriculumMandatoryCredits =
@@ -1053,6 +1075,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
     scheduleProvider.dispose();
     gradeProvider.dispose();
     financeProvider.dispose();
+    curriculumProvider.dispose();
     super.dispose();
   }
 
